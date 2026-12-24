@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>行策 · 手机端旅游攻略与导航</title>
+<!--
+  高德地图合规使用说明（非默认地图服务商，需自行申请 Key）：
+  1. 打开高德开放平台控制台 https://console.amap.com/dev/key/app ，注册/登录开发者账号；
+  2. 「应用管理 → 我的应用 → 创建应用」，添加 Key，服务平台选择「Web端(JS API)」；
+  3. 如有必要配置 Referer 白名单，并把下方脚本中的 AMAP_KEY 占位符替换为申请到的 Key。
+  替换前页面仍可生成完整行程与路线顺序，地图区会提示如何配置，不会卡在「加载中」。
+-->
+<style>
+:root{
+  --brand:#0d9488;--brand2:#059669;--brand-soft:#f0fdfa;--brand-deep:#0f766e;
+  --paper:#f6f1e6;--card:#fffdf8;--line:#eadfc9;
+  --text:#1f2937;--muted:#6b7280;--sub:#9ca3af;
+  --ok-bg:#f0fdf4;--ok-fg:#15803d;--ok-line:#bbf7d0;
+  --warn-bg:#fffbeb;--warn-fg:#b45309;--warn-line:#fde68a;
+  --danger-bg:#fef2f2;--danger-fg:#dc2626;--danger-line:#fecaca;
+  --info-bg:#eff6ff;--info-fg:#1d4ed8;--info-line:#bfdbfe;
+  --pending-bg:#fff7ed;--pending-fg:#c2410c;--pending-line:#fed7aa;
+  --radius:14px;--shadow:0 1px 3px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;background:var(--paper);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.6;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--brand-deep);text-decoration:none}
+
+.topbar{background:linear-gradient(135deg,#0f766e,#0d9488 55%,#059669);color:#fff;
+  padding:16px 20px;box-shadow:var(--shadow);position:relative;z-index:20}
+.topbar-in{max-width:1560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:22px}
+.brand h1{margin:0;font-size:20px;letter-spacing:.5px;font-weight:800}
+.brand p{margin:2px 0 0;font-size:12px;opacity:.85}
+.top-meta{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 11px;font-size:12px;white-space:nowrap}
+.chip.solid{background:#fff;color:var(--brand-deep);border-color:#fff;font-weight:700}
+
+.shell{max-width:1560px;margin:0 auto;padding:16px;display:grid;
+  grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;margin-bottom:14px;min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:7px}
+.card-h .hint{font-size:11px;color:var(--muted)}
+.sec-title{font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 8px;letter-spacing:.4px;
+  display:flex;align-items:center;gap:6px}
+.sec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.form-panel{position:sticky;top:12px;min-width:0}
+.field{margin-bottom:12px;position:relative}
+.field label{display:block;font-size:12px;font-weight:700;color:#374151;margin-bottom:5px}
+.field label small{font-weight:400;color:var(--muted)}
+.input{width:100%;border:1px solid #dcd2bd;background:#fff;border-radius:10px;
+  padding:9px 11px;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(13,148,136,.14)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qtag{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 9px;
+  font-size:12px;color:#475569;transition:.15s}
+.qtag:hover,.qtag.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-deep);font-weight:700}
+.tier-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tier-btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 4px;
+  font-size:12px;text-align:center;transition:.15s}
+.tier-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.btn-main{width:100%;border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:800;color:#fff;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 6px 16px rgba(13,148,136,.26);
+  transition:transform .12s,filter .12s}
+.btn-main:hover{filter:brightness(1.06)}
+.btn-main:active{transform:translateY(1px)}
+.btn-ghost{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:600}
+.btn-ghost:hover,.btn-ghost.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-deep)}
+.btn-ghost.danger{color:#b91c1c;border-color:#fecaca;background:#fff5f5}
+.btn-ghost.danger:hover{border-color:#ef4444;background:#fee2e2;color:#991b1b}
+.card-h .head-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mini-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+
+.result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.result-head h2{margin:0;font-size:20px;font-weight:900}
+.result-head .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--brand-deep);line-height:1.25}
+.stat span{font-size:11px;color:var(--muted)}
+.budget-banner{margin-top:12px;border-radius:12px;padding:11px 14px;color:#fff;
+  background:linear-gradient(135deg,#f59e0b,#f97316);display:flex;justify-content:space-between;
+  align-items:center;gap:10px;flex-wrap:wrap}
+.budget-banner .lb{font-size:11px;opacity:.9}
+.budget-banner .big{font-size:23px;font-weight:900;line-height:1.2}
+
+.weather-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.wday{background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 6px;text-align:center;min-width:0}
+.wday .dt{font-size:11px;color:var(--muted);white-space:nowrap}
+.wday .ic{font-size:22px;line-height:1.4}
+.wday .tp{font-size:13px;font-weight:800;white-space:nowrap}
+.wday .rn{font-size:10px;color:var(--info-fg)}
+.advice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.adv{background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);
+  border-radius:10px;padding:10px 12px;font-size:12.5px}
+.adv b{display:block;color:var(--brand-deep);margin-bottom:4px;font-size:12.5px}
+.adv ul{margin:0;padding-left:16px}
+.adv li{margin:2px 0}
+
+.content-grid{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:14px;align-items:start}
+.day-card{border:1px solid var(--line);background:var(--card);border-radius:var(--radius);
+  box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.day-head{padding:12px 16px;background:linear-gradient(135deg,var(--brand-soft),#fff);
+  border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.day-head h3{margin:0;font-size:15.5px;font-weight:900;color:var(--brand-deep)}
+.day-head .date{font-size:11.5px;color:var(--muted);margin-top:2px}
+.day-cost{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:700;color:#b45309}
+.timeline{padding:14px 16px 6px}
+.tl-item{position:relative;padding-left:26px;padding-bottom:14px}
+.tl-item::before{content:"";position:absolute;left:7px;top:16px;bottom:-2px;width:2px;background:var(--line)}
+.tl-item:last-child::before{display:none}
+.tl-dot{position:absolute;left:0;top:2px;width:16px;height:16px;border-radius:50%;
+  background:var(--brand);border:3px solid #fff;box-shadow:0 0 0 1px var(--brand);z-index:1}
+.tl-dot.trans{background:#f59e0b;box-shadow:0 0 0 1px #f59e0b}
+.tl-dot.food{background:#f97316;box-shadow:0 0 0 1px #f97316}
+.tl-time{font-size:11.5px;font-weight:800;color:var(--brand-deep);letter-spacing:.2px}
+.tl-box{background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 11px;margin-top:5px}
+.tl-title{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.order-badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;
+  color:#fff;font-size:11px;font-weight:900;flex:0 0 auto}
+.tl-meta{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.tl-desc{font-size:12px;color:#4b5563;margin-top:5px}
+.tl-tip{font-size:11.5px;margin-top:6px;padding:6px 8px;border-radius:8px;line-height:1.5}
+.tl-tip.warn{background:var(--warn-bg);color:var(--warn-fg);border:1px solid var(--warn-line)}
+.tl-tip.info{background:var(--info-bg);color:var(--info-fg);border:1px solid var(--info-line)}
+.tl-tip.danger{background:var(--danger-bg);color:var(--danger-fg);border:1px solid var(--danger-line)}
+.trans-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#475569;
+  background:#f8fafc;border:1px dashed #cbd5e1;border-radius:9px;padding:6px 9px;margin-top:6px}
+.trans-line b{color:#0f172a}
+.pill{display:inline-block;border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok-fg);border:1px solid var(--ok-line)}
+.pill.pending{background:var(--pending-bg);color:var(--pending-fg);border:1px solid var(--pending-line)}
+.pill.info{background:var(--info-bg);color:var(--info-fg);border:1px solid var(--info-line)}
+.pill.danger{background:var(--danger-bg);color:var(--danger-fg);border:1px solid var(--danger-line)}
+.suggest{position:absolute;left:0;right:0;top:calc(100% - 8px);z-index:40;background:#fff;
+  border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.16);
+  max-height:230px;overflow:auto;display:none}
+.suggest.show{display:block}
+.suggest div{padding:7px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid #f1f5f9;line-height:1.4}
+.suggest div:last-child{border-bottom:0}
+.suggest div:hover,.suggest div.active{background:var(--brand-soft);color:var(--brand-deep)}
+.suggest small{display:block;color:var(--muted);font-size:10.5px}
+.locate-btn{border:1px solid var(--info-line);background:var(--info-bg);color:var(--info-fg);
+  border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:700}
+.locate-btn:hover{background:#dbeafe}
+.day-foot{padding:10px 16px 12px;background:#faf7f0;border-top:1px solid var(--line);font-size:12px}
+.day-foot div{margin:3px 0}
+.day-foot .rain{color:#1d4ed8}
+.day-foot .peak{color:#b45309}
+
+.map-panel{position:sticky;top:12px}
+.map-box{height:520px;width:100%;border-radius:11px;overflow:hidden;background:#e8f1f8;
+  border:1px solid #d7e5f0;position:relative}
+#map{width:100%;height:100%}
+.map-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;align-items:center}
+.map-toolbar .btn-ghost{padding:5px 9px;font-size:11.5px}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);margin-top:8px}
+.map-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:-1px}
+.poi-pop{position:absolute;left:10px;right:10px;bottom:10px;background:#fff;border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 8px 26px rgba(15,23,42,.18);padding:11px 12px;z-index:10;display:none}
+.poi-pop.show{display:block}
+.poi-pop .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.poi-pop .ph b{font-size:14px}
+.poi-pop .close{border:0;background:#f1f5f9;border-radius:50%;width:24px;height:24px;font-size:14px;line-height:1}
+.poi-pop .pmeta{font-size:11.5px;color:var(--muted);margin:5px 0}
+.poi-pop .pact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.map-status{position:absolute;top:10px;left:10px;right:10px;background:rgba(255,255,255,.95);
+  border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:11.5px;z-index:5;display:none}
+.map-status.show{display:block}
+.route-list{max-height:190px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
+.route-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);
+  font-size:12px;cursor:pointer}
+.route-row:last-child{border-bottom:0}
+.route-row:hover{background:var(--brand-soft)}
+.route-row b{font-size:11px;color:#fff;border-radius:50%;width:19px;height:19px;display:grid;place-items:center;flex:0 0 auto}
+
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar-row{display:grid;grid-template-columns:82px 1fr 92px;gap:8px;align-items:center;font-size:12px}
+.bar-track{height:11px;background:#f1f5f9;border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.bar-row .amt{text-align:right;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{background:#faf7f0;font-weight:800;color:#374151;font-size:11.5px;white-space:nowrap}
+td.num{text-align:right;font-weight:700;white-space:nowrap}
+tr.hl{background:var(--brand-soft)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.tier-card{border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#fff}
+.tier-card.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(13,148,136,.14);background:var(--brand-soft)}
+.tier-card .tn{font-weight:900;font-size:13px}
+.tier-card .tv{font-size:19px;font-weight:900;color:var(--brand-deep);margin:3px 0}
+.tier-card .td{font-size:11px;color:var(--muted);line-height:1.5}
+.daily-budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:8px}
+.db-card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.db-card b{display:block;font-size:15px;color:#b45309}
+.db-card span{font-size:11px;color:var(--muted)}
+.db-bar{height:5px;background:#f1f5f9;border-radius:3px;margin-top:6px;overflow:hidden}
+.db-bar i{display:block;height:100%;background:#f59e0b;border-radius:3px}
+
+.warn-box{background:var(--danger-bg);border:1px solid var(--danger-line);border-radius:11px;padding:12px 14px}
+.warn-box h3{margin:0 0 7px;font-size:14px;color:var(--danger-fg)}
+.warn-box ul{margin:0;padding-left:18px;font-size:12px;color:#7f1d1d}
+.warn-box li{margin:3px 0}
+.emg-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.emg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:12px}
+.emg b{display:block;font-size:12.5px;margin-bottom:4px}
+.emg p{margin:3px 0;color:#4b5563}
+.amap-pin{display:grid;place-items:center;width:34px;height:44px;filter:drop-shadow(0 2px 4px rgba(15,23,42,.25));
+  cursor:pointer;user-select:none}
+.amap-pin svg{display:block}
+
+/* ===== 手机端导航 / 唤起导航软件 / 提示层 ===== */
+.mobile-tabs,.bottom-nav{display:none}
+.map-nav-bar{position:absolute;left:10px;right:10px;bottom:10px;z-index:12;
+  background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:13px;
+  box-shadow:0 8px 24px rgba(15,23,42,.18);padding:8px 10px;display:none;align-items:center;gap:8px}
+.map-nav-bar.show{display:flex}
+.map-nav-bar .tgt{flex:1;min-width:0}
+.map-nav-bar .tgt b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-nav-bar .tgt small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-nav{border:0;border-radius:10px;background:linear-gradient(135deg,#0284c7,#0d9488);color:#fff;
+  min-height:44px;padding:8px 14px;font-size:13px;font-weight:800;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 12px rgba(2,132,199,.28);touch-action:manipulation}
+.btn-nav:hover{filter:brightness(1.06)}
+.btn-nav:active{transform:scale(.97)}
+.btn-nav.alt{background:linear-gradient(135deg,#0d9488,#059669)}
+.nav-app-btn{width:100%;min-height:48px;border:1px solid var(--line);background:#fff;border-radius:11px;
+  padding:9px 12px;font-size:14px;font-weight:700;text-align:left;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.nav-app-btn small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.nav-app-btn:active{background:var(--brand-soft)}
+.nav-mask{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:90;display:none}
+.nav-mask.show{display:block}
+.nav-sheet{position:absolute;left:0;right:0;bottom:0;background:#fffdf8;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(15,23,42,.22);
+  max-height:86dvh;overflow:auto}
+.nav-sheet h3{margin:0 0 6px;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav-sheet .close{border:0;background:#f1f5f9;border-radius:50%;width:32px;height:32px;font-size:18px;line-height:1;flex:0 0 auto}
+.nav-sheet .reason{font-size:12.5px;color:#b45309;background:var(--warn-bg);border:1px solid var(--warn-line);
+  border-radius:9px;padding:8px 10px;margin-bottom:12px;line-height:1.5}
+.nav-sheet .tgt-line{font-size:13px;font-weight:700;margin-bottom:10px;word-break:break-all}
+.nav-sheet .sheet-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nav-sheet .sheet-foot button{flex:1;min-width:120px;min-height:42px;border:1px solid var(--line);
+  background:#fff;border-radius:10px;font-size:12.5px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:120;background:rgba(15,23,42,.92);color:#fff;padding:10px 16px;border-radius:999px;
+  font-size:12.5px;display:none;max-width:90vw;text-align:center;line-height:1.4}
+.toast.show{display:block}
+.wx-tip{display:flex;align-items:flex-start;gap:8px;background:var(--warn-bg);border-bottom:1px solid var(--warn-line);
+  color:var(--warn-fg);padding:9px 12px;font-size:12px;line-height:1.5}
+.wx-tip[hidden]{display:none}
+.wx-tip .x{margin-left:auto;border:0;background:none;color:inherit;font-size:17px;line-height:1;padding:0 4px}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty .e-ic{font-size:44px;margin-bottom:8px}
+footer{max-width:1560px;margin:0 auto;padding:6px 16px 28px;font-size:11px;color:var(--muted);text-align:center;line-height:1.7}
+
+/* ===== 桌面宽屏：保持原有双栏结构 ===== */
+#result{display:grid;grid-template-columns:minmax(0,1fr) 430px;
+  grid-template-areas:"overview overview" "plan map" "budget budget";gap:14px;align-items:start}
+#viewOverview{grid-area:overview;min-width:0}
+#viewPlan{grid-area:plan;min-width:0}
+#viewMap{grid-area:map;position:sticky;top:12px;min-width:0}
+#viewBudget{grid-area:budget;min-width:0}
+#emptyState{grid-column:1/-1}
+
+@media(max-width:1180px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .form-panel{position:static}
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}
+  #result{grid-template-columns:minmax(0,1fr) 380px}
+}
+@media(max-width:860px){
+  html,body{-webkit-text-size-adjust:100%;font-size:15px}
+  *,*::before,*::after{-webkit-tap-highlight-color:transparent}
+  button,input,select{touch-action:manipulation}
+  .topbar{padding:calc(10px + env(safe-area-inset-top)) 14px 11px}
+  .topbar-in{gap:8px}
+  .brand-logo{width:34px;height:34px;font-size:18px;border-radius:10px}
+  .brand h1{font-size:16px}
+  .brand p{font-size:11px}
+  .top-meta{width:100%;gap:6px}
+  .top-meta .chip:not(#mapStatusChip){display:none}
+  .chip{padding:3px 9px;font-size:11px}
+  .shell{display:block;padding:10px 10px calc(88px + env(safe-area-inset-bottom))}
+  .form-panel{position:static}
+  body:not([data-view="form"]) .form-panel{display:none}
+  #result{display:block}
+  #viewOverview,#viewPlan,#viewMap,#viewBudget,#emptyState{display:none}
+  body[data-view="plan"] #viewOverview,body[data-view="plan"] #viewPlan,
+  body[data-view="plan"] #emptyState{display:block}
+  body[data-view="map"] #viewMap{display:block}
+  body[data-view="budget"] #viewBudget{display:block}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:rgba(255,253,248,.97);border-top:1px solid var(--line);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));backdrop-filter:blur(8px);
+    box-shadow:0 -4px 18px rgba(15,23,42,.08)}
+  .bottom-nav button{flex:1;min-height:50px;border:0;background:none;border-radius:11px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:11px;font-weight:700;color:var(--muted)}
+  .bottom-nav button span{font-size:19px;line-height:1}
+  .bottom-nav button.on{background:var(--brand-soft);color:var(--brand-deep)}
+  .bottom-nav button:active{transform:scale(.96)}
+  .card{padding:13px;margin-bottom:10px}
+  .card-h{margin-bottom:10px}
+  .card-h h2{font-size:15.5px}
+  .input{font-size:16px;padding:10px 12px;min-height:46px}
+  .qtag{min-height:40px;padding:7px 13px;font-size:13px}
+  .tier-btn{min-height:44px;padding:9px 4px;font-size:13px}
+  .btn-ghost{min-height:42px;padding:8px 12px;font-size:12.5px}
+  .btn-main{min-height:50px;padding:14px;font-size:16px}
+  .locate-btn{min-height:40px;padding:7px 11px;font-size:12px}
+  .map-toolbar{gap:6px}
+  .map-toolbar .btn-ghost{min-height:40px;padding:8px 11px;font-size:12px}
+  .map-box{height:420px;height:clamp(320px,56vh,520px);height:clamp(320px,56dvh,520px)}
+  .map-nav-bar.show{display:flex}
+  .map-nav-bar{bottom:28px}
+  .poi-pop{left:8px;right:8px;bottom:90px;padding:11px 12px;z-index:14}
+  .poi-pop .ph b{font-size:14px}
+  .poi-pop .close{width:32px;height:32px;font-size:18px}
+  .poi-pop .pact .locate-btn,.poi-pop .pact .btn-nav{min-height:44px}
+  .map-status{font-size:11px;padding:6px 9px;top:8px;left:8px;right:8px}
+  .map-legend{font-size:10.5px}
+  .route-list{max-height:220px}
+  .route-row{min-height:46px;padding:8px 10px}
+  .result-head h2{font-size:17px;line-height:1.35}
+  .stat-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .stat b{font-size:18px}
+  .budget-banner .big{font-size:21px}
+  .weather-strip{display:flex;overflow-x:auto;gap:8px;padding:2px 2px 6px;scroll-snap-type:x mandatory}
+  .weather-strip::-webkit-scrollbar{height:4px}
+  .wday{flex:0 0 88px;scroll-snap-align:start}
+  .advice-grid{grid-template-columns:1fr;gap:8px}
+  .day-head{padding:11px 12px}
+  .day-head h3{font-size:14.5px}
+  .timeline{padding:12px 12px 4px}
+  .tl-item{padding-left:24px;padding-bottom:12px}
+  .day-foot{padding:10px 12px}
+  .bars{margin-top:6px}
+  .bar-row{grid-template-columns:74px 1fr 80px;font-size:11.5px;gap:6px}
+  .daily-budget{grid-template-columns:repeat(2,1fr)}
+  .tiers{grid-template-columns:1fr}
+  .emg-grid{grid-template-columns:1fr}
+  .empty{padding:34px 16px}
+  footer{padding:6px 12px calc(86px + env(safe-area-inset-bottom))}
+  .nav-sheet{width:100%}
+}
+@media(max-width:400px){
+  .form-grid,.row2{grid-template-columns:1fr;gap:0}
+  .tier-pick{grid-template-columns:repeat(2,1fr)}
+  .brand p{display:none}
+  .map-box{height:380px;height:clamp(300px,52vh,460px);height:clamp(300px,52dvh,460px)}
+  .map-nav-bar{padding:7px 8px}
+  .btn-nav{padding:8px 10px;font-size:12.5px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .map-box{height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:230px}
+}
+@media print{
+  .form-panel,.map-toolbar,.top-meta,.locate-btn,.suggest,.bottom-nav,.map-nav-bar,.nav-mask,.toast{display:none!important}
+  .shell{display:block}#result{display:block!important}
+  #viewOverview,#viewPlan,#viewMap,#viewBudget{display:block!important}
+  .map-panel{display:none}.card,.day-card{break-inside:avoid;box-shadow:none}
+}
+</style>
+</head>
+<body data-view="form">
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-logo">🧭</div>
+      <div><h1>行策 · 手机端旅游攻略</h1>
+        <p>按天行程 · 高德真地图 · 一键唤起手机导航规划路线</p></div>
+    </div>
+    <div class="top-meta">
+      <span class="chip" id="mapStatusChip">🗺️ 等待填写参数</span>
+      <span class="chip">🔎 本次联网核实</span>
+      <span class="chip">⏳ 出行前请复核</span>
+    </div>
+  </div>
+</header>
+
+<div class="wx-tip" id="wxTip" hidden>
+  <span>💡 当前在微信内打开：若你收到的是聊天里的 <b>.html 文件</b>，微信只做静态预览、不会运行页面，需点右上角「···」→ <b>在浏览器中打开</b>，或直接打开在线网址；微信内唤起高德/百度/腾讯导航 App 也可能受限，建议用浏览器打开。</span>
+  <button type="button" class="x" onclick="document.getElementById('wxTip').hidden=true" aria-label="关闭">×</button>
+</div>
+
+<div class="shell">
+  <aside class="form-panel">
+    <form class="card" id="tripForm" autocomplete="off">
+      <div class="card-h"><h2>✍️ 出行参数</h2>
+        <div class="head-actions">
+          <button type="button" class="btn-ghost" id="swapBtn" title="互换出发地与目的地">⇄ 互换两地</button>
+          <button type="button" class="btn-ghost danger" id="clearBtn" title="清空所有出行参数与已生成结果">🗑️ 清空参数</button>
+        </div></div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="origin">出发地 <small>可填具体地址 / 车站 / 机场</small></label>
+          <input class="input" id="origin" placeholder="如：上海市、上海虹桥站、浦东新区世纪大道100号">
+          <div class="quick" id="originQuick"></div>
+        </div>
+        <div class="field">
+          <label for="dest">目的地 <small>可填省市区街道门牌 / 景区</small></label>
+          <input class="input" id="dest" placeholder="如：成都市、武侯区武侯祠大街231号、西湖风景区">
+          <div class="quick" id="destQuick"></div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="days">几天 <small>含抵达/返程</small></label>
+            <input class="input" id="days" type="number" min="1" max="10" placeholder="如：4">
+          </div>
+          <div class="field">
+            <label for="nights">几夜 <small>自动联动</small></label>
+            <input class="input" id="nights" type="number" min="0" max="9" placeholder="随天数联动">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="people">人数</label>
+            <input class="input" id="people" type="number" min="1" max="20" placeholder="如：2">
+          </div>
+          <div class="field">
+            <label for="budget">总预算 <small>¥ 团队总额</small></label>
+            <input class="input" id="budget" type="number" min="300" step="100" placeholder="如：6000">
+          </div>
+        </div>
+        <div class="field">
+          <label for="date">出行日期 <small>首日</small></label>
+          <input class="input" id="date" type="date">
+        </div>
+        <div class="field">
+          <label>预算档位 <small>自动匹配或手选</small></label>
+          <div class="tier-pick" id="tierPick">
+            <button type="button" class="tier-btn on" data-tier="auto">自动</button>
+            <button type="button" class="tier-btn" data-tier="eco">经济</button>
+            <button type="button" class="tier-btn" data-tier="com">舒适</button>
+            <button type="button" class="tier-btn" data-tier="pro">品质</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn-main" type="submit">✨ 生成完整旅游攻略</button>
+      <div class="mini-note">
+        💡 出发地与目的地均支持手输国内具体地址（省/市/区/街道门牌、车站、机场、景区）；点选城市标签可快速填入。<br>
+        💡 天气优先取 Open-Meteo 实时预报（出行日在 16 天内），超出或联网失败自动降级为气候参考值 ⏳。
+      </div>
+    </form>
+  </aside>
+
+  <main>
+    <div id="result">
+      <div class="card empty" id="emptyState">
+        <div class="e-ic">🗺️</div>
+        <div style="font-size:17px;font-weight:800;color:var(--text)">填好出行参数，马上生成可落地的行程</div>
+        <p>将输出：按天时间轴 · 每段交通方式与时刻 · 景点顺序与预约 · 总预算/每日预算 · 天气穿搭与节奏 · 可缩放拖动的真实地图 · 一键唤起手机导航规划路线</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  行策 · 手机端旅游攻略与导航 ｜ 地图服务：高德地图 JS API 2.0（需自行配置 Key，详见代码顶部说明）｜ 景点票价与开放时间标注 🔎 已核实或 ⏳ 待核实，出行前请通过景区官方公众号、12306、携程/美团等复核 ｜ 坐标采用 GCJ-02，百度导航自动转 BD-09
+</footer>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="主导航">
+  <button type="button" class="on" data-view="form"><span>✍️</span>出行参数</button>
+  <button type="button" data-view="plan"><span>📅</span>按天行程</button>
+  <button type="button" data-view="map"><span>🗺️</span>地图导航</button>
+  <button type="button" data-view="budget"><span>💰</span>预算备忘</button>
+</nav>
+
+<div class="nav-mask" id="navMask">
+  <div class="nav-sheet" id="navSheet" role="dialog" aria-modal="true"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 高德 JS API 在部分网络下 web/init 请求会抛出无原因（reason=null）的 Promise 拒绝，
+   仅抑制这类第三方空拒绝以避免控制台刷屏；其它真实异常仍照常抛出。 */
+window.addEventListener('unhandledrejection',function(e){if(e.reason==null)e.preventDefault();});
+/* ==================== 1. 城市基础数据与已核实情报 ==================== */
+const DAY_COLORS = ['#0d9488','#2563eb','#ea580c','#059669','#d97706','#db2777','#0891b2','#b45309','#dc2626','#475569'];
+
+const ORIGINS = {
+  '北京':[39.9042,116.4074],'上海':[31.2304,121.4737],'广州':[23.1291,113.2644],'深圳':[22.5431,114.0579],
+  '成都':[30.5728,104.0668],'杭州':[30.2741,120.1551],'西安':[34.3416,108.9398],'厦门':[24.4798,118.0894],
+  '重庆':[29.5630,106.5516],'长沙':[28.2282,112.9388],'南京':[32.0603,118.7969],'青岛':[36.0671,120.3826],
+  '昆明':[25.0389,102.7183],'武汉':[30.5928,114.3055],'天津':[39.3434,117.3616],'苏州':[31.2989,120.5853],
+  '沈阳':[41.8057,123.4315],'哈尔滨':[45.8038,126.5350],'郑州':[34.7466,113.6254],'济南':[36.6512,117.1201],
+  '福州':[26.0745,119.2965],'合肥':[31.8206,117.2272],'贵阳':[26.6470,106.6302],'南宁':[22.8170,108.3665],
+  '海口':[20.0440,110.1999],'三亚':[18.2528,109.5119],'拉萨':[29.6525,91.1721],'乌鲁木齐':[43.8256,87.6168],
+  '兰州':[36.0611,103.8343],'太原':[37.8706,112.5489],'石家庄':[38.0428,114.5149],'南昌':[28.6829,115.8582],
+  '长春':[43.8171,125.3235],'大连':[38.9140,121.6147],'宁波':[29.8683,121.5440],'无锡':[31.4912,120.3119],
+  '温州':[27.9944,120.6994],'珠海':[22.2710,113.5767],'泉州':[24.8741,118.6757],'洛阳':[34.6197,112.4540],
+  '大理':[25.6065,100.2676],'丽江':[26.8721,100.2299],'张家界':[29.1171,110.4792],'桂林':[25.2736,110.2900],
+  '香港':[22.3193,114.1694],'澳门':[22.1987,113.5439],'台北':[25.0330,121.5654]
+};
+
+/* 气候月均 [高温,低温,降水概率%]，经验值 ⏳ */
+const CITIES = {
+  '北京':{center:[39.914,116.397],zoom:11,
+    climate:[[3,-7,8],[6,-4,8],[13,2,10],[21,9,14],[27,15,20],[31,20,32],[32,23,40],[30,22,36],[26,16,20],[19,9,12],[10,1,9],[4,-5,7]],
+    foods:['北京烤鸭','铜锅涮肉','炸酱面','驴打滚'],
+    pitfalls:['故宫除法定节假日外全年周一闭馆，且不售当日票，务必实名预约','天安门广场需提前预约并过安检，随身携带身份证','八达岭长城单程路远，建议单独占半天，勿与市区景点硬拼','拒绝路边"低价一日游"和长城沿线拉客，多含购物店','南锣鼓巷/前门主街商业化重，尝小吃可往周边胡同走'],
+    pois:[
+      {n:'故宫博物院',p:[39.9163,116.3972],c:'人文',t:40,o:'08:30-16:30(淡季)',s:3,f:'400-950-1925',tv:1,fv:1,src:'故宫博物院官网',mon:1,
+       w:'旺季4.1-10.31门票60元、淡季40元；午门进、神武门或东华门出，自南向北单向参观。',b:'"故宫博物院"微信小程序实名预约，不售当日票；放票时刻 ⏳ 以官网公示为准。'},
+      {n:'天安门广场',p:[39.9055,116.3976],c:'地标',t:0,o:'预约开放',s:1,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'看升旗、人民英雄纪念碑与广场全景，与故宫南门顺路衔接。',b:'需提前实名预约并安检 ⏳，以"通州小布/天安门广场预约参观"官方渠道为准。'},
+      {n:'景山公园',p:[39.9255,116.3968],c:'公园',t:2,o:'06:30-21:00',s:1,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'神武门出来即到，登万春亭俯瞰故宫中轴线全景，是拍紫禁城日落的最佳机位。',b:'门票参考2元 ⏳；傍晚光线最佳。'},
+      {n:'什刹海·后海',p:[39.9403,116.3865],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'胡同、水系与老北京夜色，沿烟袋斜街可走到鼓楼，适合傍晚慢逛。',b:'免费 ⏳；人力三轮车先谈价再上。'},
+      {n:'天坛公园',p:[39.8822,116.4106],c:'人文',t:15,o:'06:00-22:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'祈年殿与回音壁，明清皇帝祭天之所；早晨可看本地人晨练。',b:'联票含祈年殿等，参考15-34元 ⏳，以"畅游公园"官方渠道为准。'},
+      {n:'颐和园',p:[39.9999,116.2755],c:'园林',t:30,o:'06:00-20:00',s:3,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'昆明湖、长廊、佛香阁，皇家园林集大成；北宫门进、新建宫门出最顺。',b:'大门票参考30元、联票60元 ⏳，以官方公众号为准。'},
+      {n:'八达岭长城',p:[40.3566,116.0155],c:'古迹',t:40,o:'07:30-17:30',s:4,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'北八楼视野最佳；市郊铁路S2线或高铁到八达岭长城站，单程约1小时。',b:'门票参考40元、缆车另计 ⏳；"长城内外"小程序实名预约，勿信黑车。'},
+      {n:'798艺术区',p:[39.9845,116.4954],c:'文艺',t:0,o:'10:00-18:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'包豪斯厂房改造的画廊与买手店，适合拍照与看展，部分展馆周一闭馆。',b:'园区免费、展览另收费 ⏳。'}
+    ]},
+  '上海':{center:[31.234,121.485],zoom:12,
+    climate:[[8,1,25],[10,3,28],[14,7,34],[20,12,38],[25,17,40],[28,22,48],[32,26,42],[31,26,42],[27,22,34],[22,16,26],[16,10,24],[10,4,22]],
+    foods:['生煎包','小笼包','红烧肉','葱油拌面'],
+    pitfalls:['外滩观景平台夜间人流极大，建议19:00前到或改去北外滩','东方明珠等登高项目需实名预约，天气差时视野受影响可退改','豫园商城与城隍庙小吃溢价明显，正餐建议去人民广场/淮海路','迪士尼等远郊项目需单独占一整天，勿与市区混排','上海博物馆等场馆多周一闭馆'],
+    pois:[
+      {n:'外滩',p:[31.2397,121.4900],c:'地标',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'万国建筑群与陆家嘴天际线隔江相望，亮灯后最出片；可顺滨江步道散步。',b:'免费 ⏳；节假日实行单向通行与限流，听现场指引。'},
+      {n:'东方明珠广播电视塔',p:[31.2397,121.4998],c:'地标',t:199,o:'09:00-21:00',s:2,f:'021-58792888',tv:1,fv:1,src:'东方明珠官网/携程',mon:0,
+       w:'263米主观光层、259米悬空观光廊；二球观光成人票199元起，三球联票299元。',b:'官网/官方小程序实名购票，携带身份证原件；票价与时段 ⏳ 复核。'},
+      {n:'豫园',p:[31.2270,121.4925],c:'园林',t:30,o:'08:30-17:00',s:1.5,f:'',tv:0,fv:0,src:'携程',mon:1,
+       w:'明代古典园林，九曲桥、玉玲珑；与城隍庙商圈相邻，适合半日串联。',b:'参考门票30元 ⏳，部分节假日周一照常开放，以官方公告为准。'},
+      {n:'南京路步行街',p:[31.2382,121.4786],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'从人民广场向东直抵外滩，顺路不绕；可坐复古观光车代步。',b:'免费 ⏳；老字号食品店排队长，可错峰。'},
+      {n:'上海博物馆(人民广场馆)',p:[31.2286,121.4754],c:'博物馆',t:0,o:'09:00-17:00',s:2.5,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'青铜器、陶瓷、书画馆藏极精，镇馆之宝大克鼎；建议租讲解器。',b:'免费但需实名预约 ⏳，通常周一闭馆，以"上海博物馆"官方预约为准。'},
+      {n:'新天地',p:[31.2192,121.4748],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'石库门里弄改造的餐饮街区，与一大会址相邻，适合晚饭与夜逛。',b:'免费 ⏳；热门餐厅建议提前取号。'},
+      {n:'田子坊',p:[31.2094,121.4690],c:'文艺',t:0,o:'10:00-21:00',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'弄堂小店与手作铺，适合慢逛拍照；商业化程度较高。',b:'免费 ⏳；勿在窄巷内跟团拥挤时段硬挤。'},
+      {n:'陆家嘴滨江',p:[31.2395,121.5060],c:'公园',t:0,o:'全天',s:1,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'从东方明珠步行至滨江大道，隔江回望外滩，夜景视角更开阔。',b:'免费 ⏳；过江可选地铁2号线或轮渡（票价更低）。'}
+    ]},
+  '成都':{center:[30.660,104.070],zoom:11,
+    climate:[[8,3,12],[10,5,14],[14,8,18],[19,13,24],[24,17,33],[26,20,44],[28,22,48],[27,21,44],[23,18,32],[18,14,22],[13,9,16],[9,4,12]],
+    foods:['牛油火锅','担担面','钟水饺','蛋烘糕','甜水面'],
+    pitfalls:['熊猫基地全线上实名预约，旺季上午票最抢手，务必早到且带身份证','看熊猫建议7:30-10:00，午后多在睡觉；西大门排队通常短于南大门','宽窄巷子/锦里主街餐饮溢价，正餐可去奎星楼街、建设路','火锅微辣对外地人仍偏辣，点鸳鸯锅更稳妥','春熙路周边"免费接送/低价熊猫游"多为购物团'],
+    pois:[
+      {n:'成都大熊猫繁育研究基地',p:[30.7333,104.1488],c:'亲子',t:55,o:'07:30-18:00(3-10月)',s:3.5,f:'028-83510033',tv:1,fv:1,src:'熊猫基地官网公告',mon:0,
+       w:'成人票55元、学生票27元；11-2月上午票8:00-12:00、下午票12:00-16:30，3-10月提前半小时。',b:'全线上实名预约，官方微信公众号/小程序或美团/携程/抖音等授权平台；可提前预约天数 ⏳ 以官方为准，勿买"快速入园"。'},
+      {n:'宽窄巷子',p:[30.6688,104.0538],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'清代少城街巷格局，宽巷子闲、窄巷子静、井巷子市井，适合上午慢逛。',b:'免费 ⏳；采耳、变脸等消费先问价。'},
+      {n:'武侯祠',p:[30.6460,104.0482],c:'人文',t:50,o:'09:00-18:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'唯一君臣合祀祠庙，红墙竹影是经典机位；紧邻锦里可顺路。',b:'门票参考50元 ⏳，以"成都武侯祠"官方渠道为准。'},
+      {n:'锦里古街',p:[30.6455,104.0495],c:'街区',t:0,o:'全天',s:1,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'武侯祠东侧，夜灯亮起氛围好；小吃单价偏高，建议只作尝鲜。',b:'免费 ⏳；晚饭推荐移步附近浆洗街/耍都。'},
+      {n:'人民公园',p:[30.6620,104.0610],c:'公园',t:0,o:'06:00-22:00',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'鹤鸣茶社喝盖碗茶、看掏耳朵，是最成都的慢生活样本。',b:'免费入园，茶水自费约20-40元 ⏳；上午人相对少。'},
+      {n:'杜甫草堂',p:[30.6598,104.0288],c:'人文',t:50,o:'08:30-18:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'诗圣故居与园林，环境清幽，夏季树荫多，适合与青羊宫串联。',b:'门票参考50元 ⏳；可租电子讲解。'},
+      {n:'春熙路·太古里',p:[30.6530,104.0830],c:'商圈',t:0,o:'10:00-22:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'IFS爬墙熊猫与太古里开放式街区，夜景与购物一体；地铁2/3号线春熙路站直达。',b:'免费 ⏳； 🚻 卫生间在IFS 2F/3F，🛗 直梯在中庭。'},
+      {n:'东郊记忆',p:[30.6720,104.1240],c:'文艺',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'老工业厂区改造的文创园，红砖烟囱与展演空间，适合拍照。',b:'园区免费、展览另计 ⏳。'}
+    ]},
+  '杭州':{center:[30.250,120.155],zoom:11,
+    climate:[[8,2,26],[10,4,28],[14,8,34],[20,13,38],[25,18,40],[28,22,48],[32,26,42],[31,26,42],[27,22,32],[22,16,26],[16,10,24],[10,4,22]],
+    foods:['西湖醋鱼','东坡肉','龙井虾仁','片儿川','定胜糕'],
+    pitfalls:['西湖景区免费但节假日单双号限行，优先地铁到龙翔桥/凤起路再步行','西湖游船与雷峰塔票价分档，勿信码头外"低价包船"','灵隐寺需先买飞来峰景区票再购香花券，两笔分开','龙井村买茶先问清产地与价格，避免被"茶托"带去高价消费','节假日断桥、苏堤人挤人，清晨6-8点体验最好'],
+    pois:[
+      {n:'西湖风景名胜区·断桥',p:[30.2589,120.1510],c:'园林',t:0,o:'全天',s:2,f:'0571-87179617',tv:1,fv:1,src:'西湖管委会官网/携程',mon:0,
+       w:'景区免费开放；从断桥沿白堤走到孤山、平湖秋月，是经典且省力的首段。',b:'票务咨询 0571-87977767 / 87179617 ⏳；游船、电瓶车另收费。'},
+      {n:'三潭印月(西湖游船)',p:[30.2400,120.1420],c:'园林',t:70,o:'08:00-17:00',s:2,f:'',tv:0,fv:0,src:'携程',mon:0,
+       w:'登岛看一元纸币取景地，含上岛船票；湖滨、少年宫等码头均可登船。',b:'参考70元 ⏳，以"西湖游船"官方渠道为准；大风大雾可能停航。'},
+      {n:'雷峰塔',p:[30.2314,120.1487],c:'古迹',t:40,o:'08:00-20:00',s:1.5,f:'',tv:0,fv:0,src:'携程',mon:0,
+       w:'登塔俯瞰南线湖山，傍晚看西湖日落视角最佳；可乘观光车抵达。',b:'门票参考40元 ⏳；节假日排队长，建议错开10:00-15:00。'},
+      {n:'灵隐寺·飞来峰',p:[30.2410,120.1010],c:'人文',t:45,o:'07:00-18:00',s:2.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'飞来峰造像+灵隐古刹；先购飞来峰景区票，入寺另购香花券。',b:'合计参考45-75元 ⏳，以"杭州寺院参观预约平台"为准，建议早到。'},
+      {n:'河坊街·南宋御街',p:[30.2420,120.1680],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'南宋御街与清河坊并行，老字号与手作铺集中，适合晚餐前后慢逛。',b:'免费 ⏳；同片区的杭帮菜馆人均差异大，先看菜单。'},
+      {n:'西溪国家湿地公园',p:[30.2670,120.0620],c:'自然',t:80,o:'08:00-17:30',s:3,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'水道、芦苇与摇橹船，比西湖安静得多，适合第二天慢节奏。',b:'门票与船票分算 ⏳，以"西溪湿地"官方渠道为准。'},
+      {n:'京杭大运河·拱宸桥',p:[30.3200,120.1350],c:'人文',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'桥西历史街区、中国刀剪剑/伞博物馆群，可坐水上巴士3号线直达。',b:'街区免费 ⏳；博物馆多周一闭馆。'},
+      {n:'中国茶叶博物馆',p:[30.2290,120.1180],c:'博物馆',t:0,o:'09:00-16:30',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'龙井路旁，系统了解茶史与冲泡，周边茶园步道清幽。',b:'免费但需预约 ⏳，通常周一闭馆。'}
+    ]},
+  '西安':{center:[34.255,108.950],zoom:11,
+    climate:[[5,-3,10],[8,0,10],[14,5,14],[21,11,18],[26,16,22],[31,21,25],[33,24,28],[31,23,28],[26,18,22],[19,12,16],[12,5,12],[6,-2,9]],
+    foods:['肉夹馍','羊肉泡馍','biangbiang面','凉皮','甑糕'],
+    pitfalls:['兵马俑距市区约40公里，往返+参观至少半天，建议早出发','陕西历史博物馆免费但极难约，务必通过官方渠道预约并带身份证','回民街主街游客化，吃地道小吃可去洒金桥、大皮院','西安城墙骑行建议傍晚，夏季正午暴晒','大雁塔北广场音乐喷泉场次随时间调整 ⏳，别卡点空跑'],
+    pois:[
+      {n:'秦始皇帝陵博物院(兵马俑)',p:[34.3843,109.2785],c:'人文',t:120,o:'08:30-18:00',s:4,f:'029-81399127',tv:1,fv:1,src:'秦始皇帝陵博物院官网',mon:0,
+       w:'成人票120元、学生半价60元，含兵马俑博物馆与丽山园，两处各约1.5小时，免费摆渡车往返。',b:'实名预约：官网 bmy.com.cn 或"秦始皇帝陵博物院/兵马俑票务在线"公众号；票务咨询029-81399127，投诉求助029-81399174；放票时刻 ⏳。'},
+      {n:'陕西历史博物馆',p:[34.2260,108.9550],c:'博物馆',t:0,o:'08:30-18:00',s:3,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'周秦汉唐文物精华，镇馆之宝镶金兽首玛瑙杯、舞马衔杯纹银壶；强烈建议租讲解器。',b:'免费需实名预约 ⏳，周一闭馆（法定节假日除外），热门时段约满快。'},
+      {n:'大雁塔·大慈恩寺',p:[34.2186,108.9640],c:'古迹',t:40,o:'08:00-18:30',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'玄奘译经之地，登塔另收费；与大悦城、大唐不夜城步行串联。',b:'寺票参考40元、登塔另计 ⏳。'},
+      {n:'大唐不夜城',p:[34.2140,108.9680],c:'街区',t:0,o:'全天(夜景为主)',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'唐风步行街与夜间演艺，19:30后最热闹；与大雁塔北广场顺路。',b:'免费 ⏳；演出时刻随季节调整，以官方公众号当日公示为准。'},
+      {n:'西安城墙·永宁门',p:[34.2545,108.9470],c:'古迹',t:54,o:'08:00-22:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'现存最完整古城墙，南门登城可租自行车骑行一圈约13.7公里。',b:'门票参考54元、租车另计 ⏳；建议17:00后登城避开暴晒。'},
+      {n:'钟楼·鼓楼',p:[34.2608,108.9470],c:'地标',t:50,o:'08:30-21:30',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'城市中轴地标，地铁2号线钟楼站直达；联票更划算，夜间亮灯好看。',b:'单票/联票参考30-50元 ⏳。'},
+      {n:'回民街·洒金桥',p:[34.2650,108.9440],c:'美食',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'北院门游客多，往西走到洒金桥、大皮院更容易遇到本地人排队老店。',b:'免费 ⏳；牛羊肉泡馍分量大，两人可分食一份。'},
+      {n:'华清宫',p:[34.3640,109.2100],c:'人文',t:120,o:'07:00-19:00',s:2.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'骊山脚下唐代御汤遗址与西安事变旧址，可与兵马俑同日东线串联。',b:'门票参考120元、《长恨歌》演出另计 ⏳；演出受天气影响可能取消。'}
+    ]},
+  '厦门':{center:[24.455,118.085],zoom:12,
+    climate:[[17,11,18],[17,12,22],[20,14,28],[24,18,32],[27,22,40],[30,25,42],[32,26,38],[32,26,38],[29,24,32],[26,20,20],[22,16,16],[18,12,15]],
+    foods:['沙茶面','海蛎煎','土笋冻','花生汤','姜母鸭'],
+    pitfalls:['上鼓浪屿必须提前买船票，游客白天从东渡/第一/嵩屿码头上岛，别跑错码头','鼓浪屿船票唯一官方购票平台为"屿见厦门"小程序，勿信黄牛','厦门大学入校参观需预约 ⏳，未约上可改南普陀+沙坡尾','曾厝垵商业化严重，海鲜排档先问清单价与加工费','夏季台风季注意船班停航，出行前查轮渡公告'],
+    pois:[
+      {n:'鼓浪屿',p:[24.4470,118.0670],c:'海岛',t:35,o:'全天',s:4,f:'0592-2067284',tv:1,fv:1,src:'鼓浪屿管委会官网',mon:0,
+       w:'世界文化遗产，万国建筑与琴岛慢步；往返船票约35元起，岛上景点另计。',b:'"屿见厦门"小程序购船票，含一次免费返程；游客中心咨询0592-2067284，轮渡热线0592-3372020，票务咨询0592-2062868 ⏳。'},
+      {n:'日光岩',p:[24.4445,118.0655],c:'地标',t:60,o:'07:30-18:00',s:1.5,f:'',tv:0,fv:0,src:'携程',mon:0,
+       w:'鼓浪屿最高点，俯瞰全岛与厦门本岛，上午光线好、人较少。',b:'参考门票60元 ⏳；台阶陡，穿防滑鞋。'},
+      {n:'南普陀寺',p:[24.4400,118.0960],c:'人文',t:0,o:'08:00-17:30',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'闽南古刹，可登山望海；素饼与素菜口碑好，紧邻厦门大学。',b:'免费 ⏳；入寺保持安静，无需门票。'},
+      {n:'沙坡尾·艺术西区',p:[24.4350,118.0880],c:'文艺',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'避风坞旧渔港改造，咖啡与文创小店集中，适合傍晚与夜景拍照。',b:'免费 ⏳；周末下午人多。'},
+      {n:'中山路步行街',p:[24.4530,118.0790],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'骑楼老街与八市相邻，去轮渡码头也顺路，适合安排上岛前后。',b:'免费 ⏳；八市海鲜市场注意明码标价。'},
+      {n:'曾厝垵',p:[24.4260,118.1210],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'环岛路旁渔村改造的文创美食街，适合顺路打卡，不必专门占半天。',b:'免费 ⏳；海鲜消费先确认斤两与加工费。'},
+      {n:'环岛路·黄厝海滩',p:[24.4300,118.1350],c:'海滨',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'看日出、骑行海岸线，沙质与视野优于白城海滩，早晨人少。',b:'免费 ⏳；海边风大，注意防晒与潮汐。'},
+      {n:'厦门园林植物园',p:[24.4460,118.1060],c:'自然',t:30,o:'06:30-18:00',s:2.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'雨林喷雾与多肉植物区出片率高；西门进可乘观光车省力。',b:'门票参考30元 ⏳；雨林喷雾时段以园区当日公示为准。'}
+    ]},
+  '重庆':{center:[29.560,106.560],zoom:12,
+    climate:[[9,6,20],[11,7,22],[16,11,28],[21,16,34],[25,20,40],[28,24,45],[32,27,40],[32,27,40],[27,23,32],[21,17,26],[16,12,22],[10,7,18]],
+    foods:['重庆火锅','小面','酸辣粉','烤鱼','冰粉'],
+    pitfalls:['洪崖洞1楼与11楼都可能通向不同路面，导航务必看清"几楼入口"','洪崖洞夜间限流，最佳拍摄点在嘉陵江对岸千厮门大桥或大剧院江滩','长江索道热门时段排队1小时以上，建议上午或提前线上购票','山城步道坡多、8D路况复杂，穿舒适防滑鞋，少拖大箱','磁器口主街商业化，往支巷走更有生活气'],
+    pois:[
+      {n:'洪崖洞民俗风貌区',p:[29.5621,106.5788],c:'地标',t:0,o:'11:00-23:00',s:2,f:'023-63039995',tv:1,fv:1,src:'渝中区文旅局2026景区信息表',mon:0,
+       w:'依山而建的吊脚楼，夜景亮灯后最出片；免费开放，节假日可能限流预约。',b:'咨询023-63039995 / 63035505；最佳机位在千厮门大桥与江对岸，节假日预约规则 ⏳ 以"洪崖洞"公众号为准。'},
+      {n:'解放碑步行街',p:[29.5640,106.5780],c:'商圈',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'抗战胜利纪功碑与核心商圈，距洪崖洞步行约10分钟，吃住选择多。',b:'免费 ⏳；餐饮排队可提前线上取号。'},
+      {n:'长江索道',p:[29.5608,106.5830],c:'体验',t:20,o:'07:30-22:30',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'横跨长江连接渝中与南岸，单程约5分钟；北站靠近解放碑、南站近龙门浩。',b:'单程参考20元、往返30元 ⏳；建议线上购票预约，避开18:00-21:00高峰。'},
+      {n:'重庆中国三峡博物馆',p:[29.5600,106.5490],c:'博物馆',t:0,o:'09:00-17:00',s:2,f:'023-63679066',tv:1,fv:1,src:'渝中区文旅局2026景区信息表',mon:1,
+       w:'三峡历史与巴渝文化，免费开放，紧邻人民大礼堂。',b:'每周一闭馆（逢节假日正常开馆），咨询023-63679066；预约规则 ⏳ 以官方公众号为准。'},
+      {n:'李子坝轻轨穿楼观景台',p:[29.5555,106.5290],c:'地标',t:0,o:'全天',s:0.8,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'轨道交通2号线穿楼奇观，观景平台拍列车进站约15分钟即可。',b:'免费 ⏳；与鹅岭二厂顺路，建议一起安排。'},
+      {n:'磁器口古镇',p:[29.5790,106.4550],c:'古镇',t:0,o:'全天',s:2.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'嘉陵江畔老码头，陈麻花与茶馆；往宝轮寺侧支巷走更安静。',b:'免费 ⏳；地铁1号线磁器口站直达，节假日限流。'},
+      {n:'山城步道',p:[29.5560,106.5680],c:'街区',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'领事巷至中兴路，老城墙、防空洞与江景，坡度大但最有山城味。',b:'免费 ⏳；穿防滑鞋，建议上午或傍晚走。'},
+      {n:'南山一棵树观景台',p:[29.5260,106.6300],c:'观景',t:30,o:'09:00-22:30',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'俯瞰渝中半岛夜景的经典高点，需上山，打车约30分钟。',b:'门票参考30元 ⏳；雨雾天视野差，出发前看能见度。'}
+    ]},
+  '广州':{center:[23.115,113.290],zoom:11,
+    climate:[[18,10,22],[19,12,28],[22,15,36],[26,20,42],[30,24,48],[32,26,48],[33,27,42],[33,27,42],[31,25,36],[28,21,24],[24,16,18],[19,11,18]],
+    foods:['早茶点心','白切鸡','肠粉','云吞面','双皮奶'],
+    pitfalls:['广州塔分时段实名预约，错过截止入塔时间不能进，且同订单不可部分退','塔上项目受天气/维保影响可能暂停，登塔前先看公告','北京路、上下九餐饮同质化，早茶建议选老字号分店并错开10:00','夏季闷热多雨，户外景点尽量排上午，午后转室内商场/博物馆','珠江夜游码头众多，务必核对码头名称与登船时间'],
+    pois:[
+      {n:'广州塔',p:[23.1066,113.3245],c:'地标',t:150,o:'09:30-22:30',s:2.5,f:'020-89338222',tv:0,fv:1,src:'广州塔官网/官微',mon:0,
+       w:'433米白云星空观光票起售价约150元，450米/488米平台及摩天轮另计；分6个进塔时段。',b:'实名分时段购票；问询020-89338222、票务热线400-605-1222；具体票价与开放 ⏳ 以"广州塔"官方小程序为准。'},
+      {n:'花城广场·海心沙',p:[23.1190,113.3220],c:'公园',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'城市中轴线，与广州塔隔江相望，是拍小蛮腰全景的最佳地面机位。',b:'免费 ⏳；与广东省博物馆、广州大剧院步行串联。'},
+      {n:'陈家祠',p:[23.1280,113.2430],c:'人文',t:10,o:'08:30-17:30',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'岭南建筑"三雕两塑"精华，木雕砖雕极精致，地铁1号线陈家祠站直达。',b:'门票参考10元 ⏳，以"广东民间工艺博物馆"官方渠道为准。'},
+      {n:'沙面岛',p:[23.1100,113.2410],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'欧陆风格建筑群与林荫街道，适合清晨散步拍照，与永庆坊步行可达。',b:'免费 ⏳；部分建筑不对外开放，勿擅入。'},
+      {n:'永庆坊',p:[23.1160,113.2400],c:'街区',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'西关骑楼与李小龙祖居，非遗店铺集中，夜间灯光氛围好。',b:'免费 ⏳；粤剧艺术博物馆需预约，周一闭馆 ⏳。'},
+      {n:'越秀公园·五羊石像',p:[23.1380,113.2640],c:'公园',t:0,o:'06:00-22:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'广州城徽五羊石像与镇海楼，坡度平缓，上午阴凉。',b:'免费 ⏳；镇海楼(广州博物馆)开放时间另行核实。'},
+      {n:'北京路步行街',p:[23.1250,113.2700],c:'商圈',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'千年古道遗址与骑楼商业街，可顺路到惠福东路吃小吃。',b:'免费 ⏳；周末晚间人流大。'},
+      {n:'珠江夜游·天字码头',p:[23.1120,113.2690],c:'体验',t:98,o:'18:00-22:00',s:1.5,f:'',tv:0,fv:0,src:'携程',mon:0,
+       w:'沿江看广州塔与珠江新城灯光，船型与舱位票价差异大。',b:'参考98元起 ⏳；不同码头航线不同，务必确认登船码头与开航时间。'}
+    ]},
+  '长沙':{center:[28.195,112.970],zoom:12,
+    climate:[[9,4,26],[11,6,30],[16,10,38],[22,16,42],[27,21,46],[30,25,46],[34,28,36],[33,28,36],[29,24,32],[23,18,26],[17,12,26],[11,6,24]],
+    foods:['臭豆腐','糖油粑粑','口味虾','米粉','茶颜悦色'],
+    pitfalls:['岳麓山与橘子洲全面实行"非预约不入园"，且分时入园，务必提前在官方服务号预约','五一广场/黄兴路步行街夜间极度拥挤，饮食排队长，建议错峰','网红小吃街同款店很多，不必死磕单家排1小时','夏天长沙湿热，下午尽量安排室内(博物馆/商场)','坡子街部分店铺翻台快但口味偏重，点单先问辣度'],
+    pois:[
+      {n:'橘子洲景区',p:[28.1810,112.9610],c:'地标',t:0,o:'07:00-22:00',s:2.5,f:'0731-88882152',tv:1,fv:1,src:'岳麓山橘子洲官方服务号',mon:0,
+       w:'湘江江心洲与青年毛泽东艺术雕塑；观光车可代步，步行往返较耗体力。',b:'免费但须实名预约："岳麓山 橘子洲旅游区"微信服务号，分时段入园；观光车0731-84466788 ⏳。'},
+      {n:'岳麓山·爱晚亭',p:[28.2350,112.9440],c:'自然',t:0,o:'06:00-22:00',s:3,f:'0731-88825011',tv:1,fv:1,src:'岳麓山橘子洲官方服务号',mon:0,
+       w:'南门上、东门下可顺路看爱晚亭与岳麓书院；观光车/索道省力 ⏳。',b:'免费但须实名预约；咨询0731-88825011、应急0731-88824696。'},
+      {n:'岳麓书院',p:[28.2360,112.9380],c:'人文',t:40,o:'08:00-17:30',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'千年学府，与岳麓山南门紧邻，讲学遗迹与碑刻值得细看。',b:'门票参考40元 ⏳，以"岳麓书院"官方渠道为准。'},
+      {n:'湖南省博物院',p:[28.2180,112.9850],c:'博物馆',t:0,o:'09:00-17:00',s:3,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'马王堆汉墓文物、素纱襌衣与T形帛画，镇馆之宝集中，建议预约讲解。',b:'免费需实名预约 ⏳，通常周一闭馆，以"湖南省博物院"官方小程序为准。'},
+      {n:'五一广场·黄兴路步行街',p:[28.1950,112.9780],c:'商圈',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'长沙最核心吃喝商圈，地铁2号线五一广场站，茶颜悦色门店密集。',b:'免费 ⏳；夜间限流，尽量避开20:00-22:00。'},
+      {n:'太平老街',p:[28.1920,112.9740],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'青石板老街与贾谊故居，小吃集中；与坡子街、解放西路连成一片。',b:'免费 ⏳；臭豆腐各家口味差异大，挑排队适中即可。'},
+      {n:'谢子龙影像艺术馆',p:[28.2340,112.9700],c:'文艺',t:0,o:'10:00-18:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'清水混凝土建筑本身即打卡点，展览常换，适合拍照与避暑。',b:'常设展免费、特展另计 ⏳，通常周一闭馆。'},
+      {n:'湖南第一师范旧址',p:[28.1980,112.9490],c:'人文',t:0,o:'09:00-17:00',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'青年毛泽东求学地，与橘子洲、岳麓山同在湘江西岸，可顺路。',b:'免费需预约 ⏳，以官方公众号为准。'}
+    ]},
+  '南京':{center:[32.045,118.795],zoom:11,
+    climate:[[7,-1,24],[9,1,26],[14,5,30],[20,11,32],[26,17,36],[29,22,44],[32,25,42],[31,25,40],[27,20,32],[21,14,24],[15,8,24],[9,2,22]],
+    foods:['盐水鸭','鸭血粉丝汤','小笼包','牛肉锅贴','皮肚面'],
+    pitfalls:['中山陵免费但须实名预约，且周一陵寝关闭(法定节假日除外)','南京博物院人气极高，热门时段约满快，务必提前预约并带身份证','总统府与南京博物院周一闭馆，排程时避开','夫子庙秦淮河游船夜间排队长，可改白天或步行沿河','梧桐大道秋季最美但人多，清晨拍照更舒服'],
+    pois:[
+      {n:'中山陵',p:[32.0650,118.8480],c:'人文',t:0,o:'08:30-17:00',s:2.5,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'392级台阶与博爱坊，免费开放；与明孝陵、美龄宫同在钟山风景区，建议安排一整天。',b:'须实名预约 ⏳，"钟山风景区"官方渠道；周一陵寝关闭(法定节假日除外)。'},
+      {n:'明孝陵·石象路',p:[32.0620,118.8380],c:'古迹',t:70,o:'06:30-18:30',s:2.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'世界文化遗产，石象路秋日最美；景区内有观光车连接各点。',b:'钟山景区联票参考70元 ⏳，以"钟山风景区"官方渠道为准。'},
+      {n:'南京博物院',p:[32.0420,118.8230],c:'博物馆',t:0,o:'09:00-17:00',s:3,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'中国三大博物馆之一，历史馆、民国馆、特展馆值得细逛，建议预留半天。',b:'免费需实名预约 ⏳，周一闭馆，以"南京博物院"官方小程序为准。'},
+      {n:'夫子庙·秦淮河',p:[32.0210,118.7890],c:'街区',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'夜泊秦淮与江南贡院，画舫游船另计；与老门东步行约15分钟。',b:'街区免费、游船另收费 ⏳；节假日限流。'},
+      {n:'老门东',p:[32.0190,118.7830],c:'街区',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'城南民居风貌街区，小吃与非遗店比夫子庙主街更有味道。',b:'免费 ⏳；夜间灯光氛围好。'},
+      {n:'总统府',p:[32.0450,118.7950],c:'人文',t:35,o:'08:30-17:00',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'近代史建筑群与园林，煦园精致；地铁2/3号线大行宫站直达。',b:'门票参考35元 ⏳，周一闭馆(法定节假日除外)。'},
+      {n:'玄武湖公园',p:[32.0700,118.7970],c:'公园',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'环湖五洲与明城墙同框，可沿环洲、樱洲慢走，紧邻南京站。',b:'免费 ⏳；游船另收费。'},
+      {n:'侵华日军南京大屠杀遇难同胞纪念馆',p:[32.0380,118.7570],c:'博物馆',t:0,o:'08:30-16:30',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'庄重肃穆的史实展陈，请保持安静着装得体；每周一闭馆。',b:'免费需实名预约 ⏳，以官方公众号为准。'}
+    ]},
+  '青岛':{center:[36.060,120.360],zoom:11,
+    climate:[[3,-3,12],[5,-2,13],[9,2,16],[15,7,20],[20,12,26],[24,17,34],[27,21,36],[27,22,34],[23,18,24],[18,13,18],[12,6,15],[5,0,12]],
+    foods:['啤酒配蛤蜊','鲅鱼水饺','海鲜蒸锅','青岛锅贴','甜沫'],
+    pitfalls:['海鲜排档务必先问清"按斤还是按份"与加工费，警惕缺斤少两','栈桥周边海鸥季人多，拍照别靠护栏太近','崂山景区很大，仰口/太清/巨峰路线不同，别一天全塞','夏季海水浴场人多且需看潮汐与安全旗，勿独自游野泳','老城区坡多，穿舒适鞋；大学路网红墙排队可错峰'],
+    pois:[
+      {n:'栈桥',p:[36.0600,120.3190],c:'海滨',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'青岛地标回澜阁，冬季可看海鸥；与中山路、天主教堂顺路。',b:'免费 ⏳；风大注意保暖与防滑。'},
+      {n:'八大关',p:[36.0500,120.3450],c:'街区',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'各国建筑与花石楼、第二海水浴场，树荫多，适合慢走拍照。',b:'街区免费、花石楼另收费 ⏳。'},
+      {n:'小鱼山公园',p:[36.0590,120.3370],c:'观景',t:0,o:'06:00-20:00',s:1,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'登览潮阁俯瞰红瓦绿树与海湾，是老城区最佳全景机位之一。',b:'免费开放 ⏳，以现场公示为准。'},
+      {n:'大学路·龙江路',p:[36.0560,120.3300],c:'文艺',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'网红转角与咖啡小店，与信号山、小鱼山相邻，适合串联步行。',b:'免费 ⏳；早晨人少好拍。'},
+      {n:'五四广场',p:[36.0670,120.3830],c:'地标',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'"五月的风"雕塑与浮山湾，紧邻奥帆中心，夜景灯光好。',b:'免费 ⏳；地铁2/3号线五四广场站直达。'},
+      {n:'青岛奥帆中心',p:[36.0630,120.3910],c:'海滨',t:0,o:'全天',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'帆船码头与情人坝，可体验帆船出海 ⏳，傍晚看日落与灯光秀。',b:'免费 ⏳；出海项目看风力与海况。'},
+      {n:'青岛啤酒博物馆',p:[36.0760,120.3400],c:'博物馆',t:60,o:'08:30-17:30',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'老厂房与酿造历史，含品饮体验，适合雨天或午后避暑。',b:'门票参考60元起 ⏳，以官方渠道为准；饮酒后勿驾车。'},
+      {n:'崂山风景区',p:[36.1300,120.5800],c:'自然',t:90,o:'07:30-17:00',s:5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'海上名山，仰口线看海、太清线看道观、巨峰线登高；建议选一条深入。',b:'门票+观光车参考90元起 ⏳，各游览区票价与预约以"崂山风景区"官方渠道为准。'}
+    ]},
+  '昆明':{center:[25.040,102.710],zoom:11,
+    climate:[[16,3,10],[18,5,10],[22,8,14],[25,11,20],[26,14,32],[25,17,48],[24,17,56],[24,16,54],[23,15,42],[21,12,28],[18,8,18],[15,4,12]],
+    foods:['过桥米线','汽锅鸡','野生菌火锅','烧饵块','鲜花饼'],
+    pitfalls:['高原紫外线强，全年都要防晒，昼夜温差大需带外套','雨季(6-9月)午后多阵雨，户外行程尽量排上午','野生菌务必在正规餐馆吃熟透，勿自行采食','石林距市区约80公里，往返需半天以上，单独排一天','斗南花市鲜花论斤卖，注意打包与航空携带限制'],
+    pois:[
+      {n:'翠湖公园',p:[25.0490,102.7060],c:'公园',t:0,o:'06:00-22:00',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'冬季红嘴鸥成群，与云南大学、陆军讲武堂旧址步行串联。',b:'免费 ⏳；喂鸥请买正规鸥食，勿投喂面包。'},
+      {n:'云南陆军讲武堂旧址',p:[25.0500,102.7030],c:'博物馆',t:0,o:'09:00-17:00',s:1.5,f:'',tv:0,fv:0,src:'公开资料',mon:1,
+       w:'黄色转角楼与近代军校史，免费参观，紧邻翠湖。',b:'免费 ⏳，通常周一闭馆。'},
+      {n:'云南民族村',p:[24.9660,102.6670],c:'人文',t:90,o:'08:30-17:30',s:3.5,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'浓缩云南少数民族村寨与歌舞展演，与滇池海埂公园相邻。',b:'门票参考90元 ⏳，演出时刻以园区当日公示为准。'},
+      {n:'滇池海埂公园',p:[24.9600,102.6700],c:'自然',t:0,o:'全天',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'看滇池与西山睡美人，冬季海鸥集中，可乘索道过海到西山。',b:'免费 ⏳；海埂大坝风大，注意防晒防风。'},
+      {n:'石林风景区',p:[24.8130,103.3300],c:'自然',t:130,o:'08:00-17:30',s:4,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'喀斯特石柱奇观，世界自然遗产；高铁至石林西站再换乘，或乘直通车。',b:'门票参考130元、观光车另计 ⏳，以"石林风景区"官方渠道为准。'},
+      {n:'金马碧鸡坊',p:[25.0390,102.7160],c:'地标',t:0,o:'全天',s:1,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'昆明老城地标，与南屏街、景星花鸟市场顺路，适合晚饭前后。',b:'免费 ⏳。'},
+      {n:'斗南花市',p:[24.9000,102.7900],c:'体验',t:0,o:'全天(晚间交易热闹)',s:2,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'亚洲最大鲜切花交易市场，地铁1号线斗南站附近，鲜花价格亲民。',b:'免费 ⏳；晚间8:30后批发交易氛围最浓。'},
+      {n:'西山龙门',p:[25.0400,102.6400],c:'自然',t:30,o:'08:00-17:00',s:3,f:'',tv:0,fv:0,src:'公开资料',mon:0,
+       w:'俯瞰滇池全景，可从海埂乘索道过江再登龙门，路线顺而不折返。',b:'门票与索道分算 ⏳，以官方渠道为准。'}
+    ]}
+};
+
+/* ==================== 2. 工具函数 ==================== */
+function haversine(a,b){
+  const R=6371,rad=Math.PI/180;
+  const dLat=(b[0]-a[0])*rad,dLon=(b[1]-a[1])*rad;
+  const s=Math.sin(dLat/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(s)));
+}
+function fmtTime(m){
+  m=Math.max(0,Math.round(m));
+  return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+}
+function money(n){return '¥'+Math.round(n).toLocaleString('zh-CN');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/* 高德地图 Key：请把占位符替换为你在高德开放平台申请的 Web端(JS API) Key
+   申请入口：https://console.amap.com/dev/key/app */
+const AMAP_KEY = "8189daab41eb3ca2b642497f78e43769";
+function amapKeyReady(){
+  return typeof AMAP_KEY==='string' && AMAP_KEY.trim().length>10 &&
+    !/Please apply|placeholder|你的Key|替换为/i.test(AMAP_KEY);
+}
+/* 从国内详细地址中识别城市（用于选择景点库与气候参考） */
+function extractCityName(text){
+  const s=String(text||'').trim();
+  let best='';
+  for(const k of Object.keys(ORIGINS)){
+    if(s.includes(k)&&k.length>best.length)best=k;
+  }
+  if(best)return best;
+  const m=s.match(/([\u4e00-\u9fa5]{2,8})(?:市|自治州|地区|盟)/);
+  if(m)return m[1].replace(/^.*?(省|自治区)/,'');
+  return '';
+}
+function shortPlace(text,city){
+  const s=String(text||'').trim();
+  return s.length>26?(s.slice(0,26)+'…'):s;
+}
+function addDays(dateStr,n){
+  const d=new Date(dateStr+'T00:00:00');
+  d.setDate(d.getDate()+n);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function weekdayOf(dateStr){return new Date(dateStr+'T00:00:00').getDay();}
+const WD=['周日','周一','周二','周三','周四','周五','周六'];
+function wb(code){
+  if(code===0)return ['☀️','晴'];if(code<=2)return ['⛅','多云'];if(code===3)return ['☁️','阴'];
+  if(code===45||code===48)return ['🌫️','雾'];if(code>=51&&code<=57)return ['🌦️','毛毛雨'];
+  if(code>=61&&code<=67)return ['🌧️','雨'];if(code>=71&&code<=77)return ['❄️','雪'];
+  if(code>=80&&code<=82)return ['🌧️','阵雨'];if(code>=85&&code<=86)return ['🌨️','阵雪'];
+  return ['⛈️','雷阵雨'];
+}
+function badge(ok){return ok?'<span class="pill ok">🔎 已核实</span>':'<span class="pill pending">⏳ 待核实</span>';}
+
+/* ==================== 2b. 高德地图 SDK 动态加载与地址定位 ==================== */
+let AMAP_LOAD=null,AMAP_LOAD_ERR='',AMAP_RETRY=0;
+function amapSdkUrl(){
+  return 'https://webapi.amap.com/maps?v=2.0&key='+encodeURIComponent(AMAP_KEY.trim())+
+    '&plugin=AMap.PlaceSearch,AMap.Geocoder,AMap.AutoComplete'+'&_t='+(AMAP_RETRY||'');
+}
+async function diagnoseAmapSdk(){
+  /* 请求同一地址，读取高德返回的 info/errorcode，区分 Referer 拦截、Key 错误与网络问题 */
+  try{
+    const r=await fetch(amapSdkUrl(),{cache:'no-store'});
+    const txt=await r.text();
+    if(txt.trim().charAt(0)==='{'){
+      const j=JSON.parse(txt.slice(0,600));
+      const map={INVALID_USER_DOMAIN:'当前页面来源不在 Key 的 Referer 白名单中',
+        INVALID_USER_KEY:'Key 无效','USERKEY_PLAT_NOMATCH':'Key 类型不是「Web端(JS API)」',
+        INVALID_USER_SCODE:'该 Key 需要安全密钥 securityJsCode','OVER_QUOTA':'Key 调用量超限'};
+      return (j.info||'请求被拒绝')+'（'+(map[j.info]||'请检查高德控制台 Key 配置')+'）';
+    }
+    return 'SDK 脚本已下载但 AMap 未初始化（可能开启了安全密钥或脚本被拦截）';
+  }catch(e){return '无法连接高德服务器（网络/代理拦截）';}
+}
+function loadAmapSdk(force){
+  if(window.AMap&&AMap.Map){AMAP_LOAD_ERR='';return Promise.resolve(true);}
+  if(!amapKeyReady())return Promise.resolve(false);
+  if(AMAP_LOAD&&!force)return AMAP_LOAD;
+  if(force){AMAP_RETRY++;AMAP_LOAD=null;}
+  AMAP_LOAD=new Promise(resolve=>{
+    const s=document.createElement('script');
+    s.src=amapSdkUrl();
+    s.async=true;
+    let settled=false;
+    const done=v=>{if(!settled){settled=true;resolve(v);}};
+    const timer=setTimeout(()=>{AMAP_LOAD_ERR='加载超时（12 秒）';done(false);},12000);
+    s.onload=()=>{
+      clearTimeout(timer);
+      if(window.AMap&&AMap.Map){AMAP_LOAD_ERR='';done(true);}
+      else diagnoseAmapSdk().then(d=>{AMAP_LOAD_ERR=d;done(false);});
+    };
+    s.onerror=()=>{
+      clearTimeout(timer);
+      diagnoseAmapSdk().then(d=>{AMAP_LOAD_ERR=d;done(false);});
+    };
+    document.head.appendChild(s);
+  });
+  return AMAP_LOAD;
+}
+function amapFailHtml(){
+  const loc=(typeof location!=='undefined')?location:{protocol:'',origin:'',host:''};
+  const origin=(loc.protocol==='file:')?'本地文件（file://，无 Referer）':(loc.origin||loc.host||'未知来源');
+  const fix=loc.protocol==='file:'
+    ? '直接打开本地 HTML 文件（含微信里收到的 .html 附件）时没有 Referer，真地图会被高德拦截。手机端请改用<b>在线网址</b>打开，或在高德控制台将该 Key 的 Referer 白名单设为 <code>*</code>；电脑端可在项目目录运行 <code>python -m http.server 18923 --bind 127.0.0.1</code> 后访问 <code>http://127.0.0.1:18923/travel-guide-generator.html</code>。'
+    : '请在高德控制台该 Key 的 Referer 白名单中加入 <code>'+esc(loc.origin||loc.host||'当前域名')+'</code>（或设为 <code>*</code> 测试），并确认 Key 类型为「Web端(JS API)」。';
+  return '⚠️ 高德地图 SDK 加载失败：'+esc(AMAP_LOAD_ERR||'脚本未就绪')+
+    '<br>当前页面来源：<b>'+esc(origin)+'</b>；'+fix+
+    '<br>行程与路线顺序不受影响，可正常使用。'+
+    ' <button type="button" class="locate-btn" style="margin-top:6px" onclick="retryAmap()">🔄 重试加载地图</button>';
+}
+function retryAmap(){
+  setMapStatus('🗺️ 正在重新加载高德地图…','🗺️ 正在重新加载高德地图 SDK…');
+  loadAmapSdk(true).then(ok=>{
+    if(ok){
+      if(STATE&&STATE.cfg)initMap(STATE.cfg,STATE.days,MAP.lastCity||{center:[104.06,30.67],zoom:11});
+      else setMapStatus('✅ 高德真地图已就绪','');
+    }else setMapStatus('⚠️ 高德地图加载失败',amapFailHtml());
+  });
+}
+async function geocodeAddress(text,fallbackPos,fallbackCity){
+  const city=extractCityName(text)||fallbackCity||'';
+  if(!amapKeyReady()||!text)return {pos:fallbackPos,exact:false,city};
+  const ok=await loadAmapSdk();
+  if(!ok||!AMap.Geocoder)return {pos:fallbackPos,exact:false,city};
+  return new Promise(resolve=>{
+    let settled=false;
+    const finish=v=>{if(!settled){settled=true;clearTimeout(timer);resolve(v);}};
+    const timer=setTimeout(()=>finish({pos:fallbackPos,exact:false,city}),2500);
+    try{
+      const geocoder=new AMap.Geocoder({city:'全国'});
+      geocoder.getLocation(text,(status,result)=>{
+        const g=result&&result.geocodes&&result.geocodes[0];
+        const loc=g&&g.location;
+        const ac=(g&&g.addressComponent)||{};
+        const fromComp=extractCityName(ac.city||ac.province||'');
+        finish(loc
+          ? {pos:[loc.getLat(),loc.getLng()],exact:true,city:city||fromComp||fallbackCity||''}
+          : {pos:fallbackPos,exact:false,city});
+      });
+    }catch(e){finish({pos:fallbackPos,exact:false,city});}
+  });
+}
+
+/* ==================== 3. 天气：实时预报 + 气候降级 ==================== */
+function defaultTravelDate(){
+  const d=new Date();d.setDate(d.getDate()+7);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function climateFallback(city,startDate,days){
+  const cl=(city&&city.climate&&city.climate.length)?city.climate:Array.from({length:12},()=>[24,16,35]);
+  const dt=new Date((startDate||defaultTravelDate())+'T00:00:00');
+  const baseMonth=isNaN(dt.getMonth())?new Date().getMonth():dt.getMonth();
+  const baseDate=isNaN(dt.getTime())?defaultTravelDate():startDate;
+  return Array.from({length:days},(_,i)=>{const c=cl[(baseMonth+i)%12]||[24,16,35];
+    return {date:addDays(baseDate,i),hi:c[0],lo:c[1],rain:c[2],code:c[2]>=40?61:(c[2]>=28?3:0),src:'气候参考'};});
+}
+async function fetchWeather(city,startDate,days){
+  const fallback=()=>climateFallback(city,startDate,days);
+  const today=new Date();today.setHours(0,0,0,0);
+  const diff=Math.round((new Date(startDate+'T00:00:00')-today)/86400000);
+  if(!city||!city.center||diff<0||diff+days>16)return {list:fallback(),live:false};
+  try{
+    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),7000);
+    const url='https://api.open-meteo.com/v1/forecast?latitude='+city.center[0]+'&longitude='+city.center[1]+
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'+
+      '&timezone=Asia%2FShanghai&start_date='+startDate+'&end_date='+addDays(startDate,days-1);
+    const r=await fetch(url,{signal:ctl.signal});clearTimeout(timer);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const d=j.daily;
+    if(!d||!d.time||d.time.length<days)throw new Error('incomplete');
+    const list=[];
+    for(let i=0;i<days;i++)list.push({date:d.time[i],hi:Math.round(d.temperature_2m_max[i]),lo:Math.round(d.temperature_2m_min[i]),
+      rain:Math.round(d.precipitation_probability_max[i]||0),code:d.weather_code[i]||0,src:'Open-Meteo 预报'});
+    return {list,live:true};
+  }catch(e){return {list:fallback(),live:false};}
+}
+function weatherAdvice(list){
+  const hi=Math.round(list.reduce((s,x)=>s+x.hi,0)/list.length);
+  const lo=Math.round(list.reduce((s,x)=>s+x.lo,0)/list.length);
+  const maxRain=Math.max(...list.map(x=>x.rain));
+  const rainDays=list.filter(x=>x.rain>=50||x.code>=51).length;
+  let cloth='';
+  if(hi<=5)cloth='厚羽绒服、保暖内搭、围巾手套与防滑靴；室内外温差大，采用洋葱式穿法。';
+  else if(hi<=15)cloth='冲锋衣/呢外套＋薄毛衣，早晚加围巾；下装长裤，备一双防风鞋。';
+  else if(hi<=24)cloth='长袖T恤＋薄外套或针织衫，早晚可加一件；昼夜温差约'+(hi-lo)+'℃，方便随时增减。';
+  else if(hi<=30)cloth='透气短袖、轻薄长裤与防晒衣；带遮阳帽、墨镜，鞋子以透气运动鞋为主。';
+  else cloth='短袖/速干衣、宽松长裤＋防晒冰袖；避开正午暴晒，随身带补水与降温小物。';
+  const pace=[];
+  if(hi>=30)pace.push('高温：户外集中 08:00-11:00 与 16:30 后，12:00-15:30 改室内场馆/午休');
+  else if(lo<=2)pace.push('低温：减少夜间户外时长，把室外景点排在 10:00-16:00 气温较高时段');
+  else pace.push('气温舒适：按 2-3 个景点/天推进，单点停留 1.5-3 小时，午后留 1 小时缓冲');
+  if(rainDays>=2)pace.push('多雨：每天已附 ☔ 室内备选，出发前 1 小时看当地雷达回波');
+  if(hi-lo>=12)pace.push('温差大：早晚各加一层，避免出汗后吹风着凉');
+  const notes=[];
+  if(maxRain>=50)notes.push('降雨概率最高 '+maxRain+'%，随身带折叠伞与防水鞋套，台阶/石板路防滑');
+  if(hi>=26)notes.push('紫外线较强，SPF30+ 防晒、每小时补水一次');
+  if(lo<=5)notes.push('早晚偏冷，备暖宝宝与润唇膏');
+  if(rainDays===0&&hi>=20)notes.push('连续少雨，适合安排江边/山顶等开阔观景位');
+  notes.push('实时天气与预警请以中国天气网/当地气象台为准 ⏳');
+  return {hi,lo,maxRain,rainDays,cloth,pace,notes};
+}
+
+/* ==================== 4. 交通估算（不臆造车次） ==================== */
+function estimateIntercity(fromName,toName,fromC,toC){
+  const km=Math.round(haversine(fromC,toC));
+  if(km<30)return {km,mode:'市内交通',oneWay:15,minutes:45,note:'出发地与目标地址同城/邻近，按市内交通估算；具体路线以高德导航为准 ⏳'};
+  if(km<=550){
+    return {km,mode:'高铁二等座优先',oneWay:Math.round(km*0.46),minutes:Math.round(km/215*60+40),
+      note:'按约 '+km+' km 直线距离粗估，具体车次/票价/时刻 ⏳ 以 12306 为准；不臆造车次号'};
+  }
+  if(km<=1100){
+    return {km,mode:'高铁或飞机二选一',oneWay:Math.round(km*0.48),minutes:Math.round(km/220*60+45),
+      alt:{mode:'经济舱参考',oneWay:Math.round(km*0.62+180),minutes:Math.round(km/750*60+150)},
+      note:'高铁约 '+Math.round(km/220*60+45)+' 分钟、飞机含往返机场约 '+Math.round(km/750*60+150)+' 分钟；价格与班次 ⏳ 查 12306 / 航司官网'};
+  }
+  return {km,mode:'飞机经济舱优先',oneWay:Math.round(km*0.58+220),minutes:Math.round(km/750*60+160),
+    note:'按约 '+km+' km 粗估，含值机安检与往返机场；具体航班/票价 ⏳ 以航司官网或携程为准，不臆造航班号'};
+}
+function legPlan(a,b,tier){
+  const km=haversine(a,b)*1.32;
+  const walkMax=tier==='eco'?1.6:1.1;
+  if(km<=walkMax){
+    const min=Math.max(5,Math.round(km/4.5*60));
+    return {mode:'步行',min,km:+km.toFixed(1),cost:0,desc:'沿街区步行约 '+Math.round(km*1000)+' 米，最顺路'};
+  }
+  if(km<=6.5&&tier!=='pro'){
+    const min=Math.max(10,Math.round(km/18*60+6));
+    const cost=tier==='eco'?Math.round(km*0.6+2):Math.round(km*1.7+8);
+    return {mode:km<=3?'地铁/公交':'地铁/打车',min,km:+km.toFixed(1),cost,
+      desc:'公共交通约 '+min+' 分钟（线路以高德实时导航为准 ⏳）'+(tier==='com'?'；多人打车约 '+money(Math.round(km*2.4+12))+'':'')};
+  }
+  const min=Math.max(12,Math.round(km/27*60+8));
+  const cost=Math.round(km*2.4+13);
+  return {mode:'打车/网约车',min,km:+km.toFixed(1),cost,
+    desc:'约 '+km.toFixed(1)+' km，路网拥堵会浮动；建议用地图实时叫车 ⏳'};
+}
+
+/* ==================== 5. 未收录城市 / 具体地址周边：高德实时检索 + 降级 ==================== */
+function mapAmapPois(raw,srcLabel){
+  const list=[];
+  for(const r of raw){
+    const loc=r.location;
+    if(!loc)continue;
+    const lat=typeof loc.getLat==='function'?loc.getLat():Number(loc.lat);
+    const lng=typeof loc.getLng==='function'?loc.getLng():Number(loc.lng);
+    if(!isFinite(lat)||!isFinite(lng))continue;
+    list.push({n:r.name||'景点',p:[lat,lng],c:'高德地图 POI',t:0,o:'以现场公示为准',s:1.5,
+      tv:false,src:srcLabel,mon:0,
+      w:r.address?('地址：'+r.address):'高德地图检索到的真实点位。',
+      b:'点位开放时间、门票与预约规则请通过景区官方公众号复核 ⏳'});
+    if(list.length>=8)break;
+  }
+  return list;
+}
+function amapPoiSearch(keyword,center,cityName){
+  return new Promise(resolve=>{
+    if(!(window.AMap&&AMap.PlaceSearch))return resolve([]);
+    let settled=false;
+    const finish=v=>{if(!settled){settled=true;clearTimeout(timer);resolve(v);}};
+    const timer=setTimeout(()=>finish([]),3500);
+    try{
+      const ps=new AMap.PlaceSearch({pageSize:20,pageIndex:1,city:cityName||''});
+      const handle=(status,result)=>finish(mapAmapPois((result&&result.poiList&&result.poiList.pois)||[],'高德地图实时检索'));
+      if(center&&typeof ps.searchNearBy==='function')ps.searchNearBy(keyword,center,8000,handle);
+      else if(typeof ps.search==='function')ps.search(keyword,handle);
+      else finish([]);
+    }catch(e){finish([]);}
+  });
+}
+async function searchCityPois(cityName,center,address){
+  const ok=await loadAmapSdk();
+  if(!ok||!AMap.PlaceSearch)return {pois:[],ok:false,reason:'高德地图 Key 未配置或检索服务未就绪'};
+  // 若输入了详细地址，优先检索该地址周边真实景点
+  if(address&&center){
+    const near=await amapPoiSearch('景点',[center[1],center[0]],cityName);
+    if(near.length>=3)return {pois:near,ok:true,reason:''};
+  }
+  const list=cityName?await amapPoiSearch(cityName+' 旅游景点',center?[center[1],center[0]]:null,cityName):[];
+  return {pois:list,ok:list.length>=3,reason:list.length?'':'有效坐标不足或检索额度受限'};
+}
+function genericCityPois(cityName,center){
+  const off=[[0,0],[0.008,0.010],[-0.009,0.008],[0.012,-0.009],[-0.011,-0.011],[0.018,0.014],[-0.016,0.017],[0.005,-0.018]];
+  const names=['城市中心广场','市博物馆/文化馆','历史老街街区','城市公园','地标观景建筑','特色商业街区','城市滨水步道','艺术创意园区'];
+  return names.map((n,i)=>({n:cityName+n,p:[center[0]+off[i][0],center[1]+off[i][1]],c:'通用框架',t:0,
+    o:'以官方公示为准',s:1.5,src:'通用模板',mon:0,
+    w:'未收录城市仅提供行程节奏框架，具体点位名称与开放状态请用高德地图核验 ⏳',
+    b:'⚠️ 非真实 POI 名称，请替换为当地实际景点；出行前在高德地图/携程核实 ⏳'}));
+}
+
+/* ==================== 6. 行程排程引擎 ==================== */
+function pickDailyPois(pois,days,startDate){
+  // 按地理位置角度分区，减少每日跨区折返
+  const center=pois.reduce((s,p)=>[s[0]+p.p[0]/pois.length,s[1]+p.p[1]/pois.length],[0,0]);
+  const sorted=[...pois].sort((a,b)=>Math.atan2(a.p[0]-center[0],a.p[1]-center[1])-Math.atan2(b.p[0]-center[0],b.p[1]-center[1]));
+  const buckets=Array.from({length:days},()=>[]);
+  sorted.forEach((p,i)=>buckets[Math.min(days-1,Math.floor((i+0.5)*days/sorted.length))].push(p));
+  return buckets.map((bucket,di)=>{
+    const date=addDays(startDate,di), dow=weekdayOf(date);
+    let avail=bucket.filter(p=>!(p.mon&&dow===1));
+    if(!avail.length)avail=bucket.filter(p=>!p.mon);
+    if(!avail.length)avail=bucket.slice();
+    // 最近邻排序：从最靠近中心或首点的位置出发
+    const route=[];const rest=[...avail];
+    let cur=center;
+    while(rest.length){
+      let best=0,bd=1e9;
+      rest.forEach((p,i)=>{const d=haversine(cur,p.p);if(d<bd){bd=d;best=i;}});
+      cur=rest[best].p;route.push(rest.splice(best,1)[0]);
+    }
+    return {date,dow,route,skippedMonday:bucket.filter(p=>p.mon&&dow===1).map(p=>p.n)};
+  });
+}
+function buildItinerary(cfg,city,pois,intercity){
+  const D=cfg.days, stops=pickDailyPois(pois,D,cfg.date);
+  const tier=cfg.tier, days=[];
+  const foods=(city&&city.foods&&city.foods.length)?city.foods:['本地特色菜','老字号小吃','夜市风味','时令美食'];
+  const base=city.start||city.center||ORIGINS[cfg.destCity]||pois.reduce((s,p)=>[s[0]+p.p[0]/pois.length,s[1]+p.p[1]/pois.length],[0,0]);
+  for(let di=0;di<D;di++){
+    const {date,dow,route,skippedMonday}=stops[di];
+    if(!route.length){
+      const events=[{type:'free',time:'09:30',end:'18:00',title:'自由探索 · '+cfg.dest+'本地街区',
+        desc:'该日暂无内置精选点位。建议用高德地图搜索当地博物馆/老街/商圈，或补充你想去的景点 ⏳'}];
+      if(di===D-1){const ret=Math.round(intercity.minutes/2);
+        events.push({type:'return',time:'18:30',end:fmtTime(18*60+30+ret),
+          title:'返程：'+cfg.dest+' → '+cfg.origin,mode:intercity.mode,minutes:ret,
+          cost:intercity.oneWay*cfg.people/2,desc:'车票与航班 ⏳ 以 12306/航司为准'});}
+      days.push({index:di,date,dow,title:di===D-1?('自由慢逛·'+cfg.dest+'返程'):('自由探索 · '+cfg.dest+'慢游'),
+        events,route:[],skippedMonday,localCost:0,ticketCost:0});
+      continue;
+    }
+    let clock=di===0?(9*60+Math.ceil(intercity.minutes/60)*60):8*60+30;
+    if(di===D-1&&D>1)clock=9*60;
+    const events=[];
+    // 抵达/返程大交通说明
+    if(di===0){
+      events.push({type:'arrive',time:'09:00',end:fmtTime(clock),
+        title:'从 '+cfg.origin+' 出发 → '+cfg.dest,
+        mode:intercity.mode,minutes:intercity.minutes,cost:intercity.oneWay*cfg.people/2,
+        desc:intercity.note});
+    }
+    let costLocal=0,costTicket=0;
+    route.forEach((p,pi)=>{
+      if(pi===0&&di===0&&clock<12*60)clock=13*60+30; // 抵达日午餐后开始
+      const leg=pi===0?legPlan(base,p.p,tier):legPlan(route[pi-1].p,p.p,tier);
+      if(leg){clock+=leg.min;costLocal+=leg.cost;
+        events.push({type:'trans',time:fmtTime(clock-leg.min),end:fmtTime(clock),mode:leg.mode,
+          minutes:leg.min,km:leg.km,cost:leg.cost,desc:leg.desc});}
+      const stay=Math.round(p.s*60/30)*30;
+      const arrive=clock,leave=clock+stay;
+      clock=leave;
+      const tcost=(p.t||0)*cfg.people;costTicket+=tcost;
+      events.push({type:'poi',time:fmtTime(arrive),end:fmtTime(leave),poi:p,
+        uid:'d'+(di+1)+'_'+(pi+1),order:di+1+'-'+(pi+1),dayIndex:di,stay,
+        desc:p.w,tip:p.b,tele:p.f,tv:p.tv,fv:p.fv});
+      // 午餐 / 晚餐插入
+      if(pi===0&&arrive>=11*60&&arrive<=14*60){
+        events.push({type:'food',time:fmtTime(leave),end:fmtTime(leave+60),
+          title:'午餐 · '+(foods[di%foods.length])+' 等本地风味',
+          desc:'推荐就近选择本地人常去小馆，人均 '+(tier==='eco'?'35-60':tier==='pro'?'120-220':'60-120')+' 元 ⏳，避开景区正门高价店'});
+        clock+=60;
+      }else if(pi===route.length-2&&di<D-1){
+        events.push({type:'food',time:fmtTime(leave),end:fmtTime(leave+60),
+          title:'晚餐 · '+(foods[(di+1)%foods.length]),
+          desc:'提前线上取号，18:00 前到店排队更短；口味偏重可备注少辣 ⏳'});
+        clock+=60;
+      }
+    });
+    if(route.length===1){
+      events.push({type:'free',time:fmtTime(clock+30),end:fmtTime(clock+180),
+        title:'午后自由探索 · '+foods[di%foods.length]+'与本地街区',
+        desc:'当日精选点位较少，留出弹性时间给美食、咖啡馆、伴手礼或临时想去的点位 ⏳'});
+      clock+=180;
+    }
+    if(di===D-1){
+      const ret=Math.round(intercity.minutes/2);
+      events.push({type:'return',time:fmtTime(clock+30),end:fmtTime(clock+30+ret),
+        title:'返程：'+cfg.dest+' → '+cfg.origin,mode:intercity.mode,minutes:ret,
+        cost:intercity.oneWay*cfg.people/2,desc:'建议预留充足进站/值机时间，车票与航班 ⏳ 以 12306/航司为准'});
+    }
+    const title=di===0?('抵达'+cfg.dest+'·'+route[0].n+'初印象'):
+      di===D-1?('收尾慢逛·'+route[0].n+'与返程'):
+      (route[0].n+'·'+route[route.length-1].n+'深度一日');
+    days.push({index:di,date,dow,title,events,route,skippedMonday,
+      localCost:costLocal,ticketCost:costTicket});
+  }
+  return days;
+}
+
+/* ==================== 7. 预算引擎（严格加总自洽） ==================== */
+const TIERS={
+  eco:{name:'经济档',hotel:150,meal:90,localExtra:20,misc:30,desc:'连锁快捷/青旅 · 小馆小吃 · 公共交通为主'},
+  com:{name:'舒适档',hotel:320,meal:160,localExtra:40,misc:55,desc:'中端连锁/地铁口 · 网红店+本地馆 · 必要打车'},
+  pro:{name:'品质档',hotel:680,meal:280,localExtra:90,misc:110,desc:'高星/核心商圈 · 口碑餐厅 · 打车为主+特色体验'}
+};
+function calcBudget(cfg,days,intercity,tierKey,interTotal,dailyInter){
+  const T=TIERS[tierKey],P=cfg.people,N=cfg.nights,D=cfg.days;
+  const rooms=Math.ceil(P/2);
+  const inter=(interTotal!=null)?interTotal:intercity.oneWay*2*P;
+  const hotel=T.hotel*rooms*N;
+  const meal=T.meal*P*D;
+  const ticket=days.reduce((s,d)=>s+d.ticketCost,0);
+  const local=days.reduce((s,d)=>s+d.localCost,0)+T.localExtra*P*D;
+  const misc=T.misc*P*D;
+  const total=inter+hotel+meal+ticket+local+misc;
+  // 每日账本：去程计 Day1、回程计 DayN；住宿计前 N 天
+  const daily=days.map((d,i)=>{
+    const tr=dailyInter?(dailyInter[i]||0):(i===0?intercity.oneWay*P:(i===D-1?intercity.oneWay*P:0));
+    const ho=(i<N?T.hotel*rooms:0);
+    const me=T.meal*P,mi=T.misc*P,lo=d.localCost+T.localExtra*P,ti=d.ticketCost;
+    return {label:'Day'+(i+1),date:d.date,inter:tr,hotel:ho,meal:me,ticket:ti,local:lo,misc:mi,
+      sum:tr+ho+me+ti+lo+mi};
+  });
+  return {tierKey,T,rooms,cat:{inter,hotel,meal,ticket,local,misc},total,perPerson:Math.round(total/P),
+    daily,dailySum:daily.reduce((s,x)=>s+x.sum,0)};
+}
+function chooseTier(cfg,days,intercity,interTotal,dailyInter){
+  const all={eco:calcBudget(cfg,days,intercity,'eco',interTotal,dailyInter),
+    com:calcBudget(cfg,days,intercity,'com',interTotal,dailyInter),
+    pro:calcBudget(cfg,days,intercity,'pro',interTotal,dailyInter)};
+  if(cfg.tier!=='auto')return {key:cfg.tier,T:TIERS[cfg.tier],budgets:all,auto:false};
+  let key='eco';
+  for(const k of ['com','pro'])if(all[k].total<=cfg.budget)key=k;
+  return {key,T:TIERS[key],budgets:all,auto:true};
+}
+
+/* ==================== 8. 渲染 ==================== */
+let STATE=null,GEN_SEQ=0;
+let MAP={map:null,markers:[],lines:[],ready:false,lastPoiClick:0};
+const NAV={target:null,current:null};
+const EMPTY_RESULT_HTML='<div class="card empty" id="emptyState">'+
+  '<div class="e-ic">🗺️</div>'+
+  '<div style="font-size:17px;font-weight:800;color:var(--text)">填好出行参数，马上生成可落地的行程</div>'+
+  '<p>将输出：按天时间轴 · 每段交通方式与时刻 · 景点顺序与预约 · 总预算/每日预算 · 天气穿搭与节奏 · 可缩放拖动的真实地图 · 一键唤起手机导航规划路线</p></div>';
+function clearParams(){
+  GEN_SEQ++; /* 使进行中的后台定位/天气回填失效 */
+  ['origin','dest','days','nights','people','budget','date'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value='';
+  });
+  document.querySelectorAll('.qtag').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('#tierPick .tier-btn').forEach(x=>x.classList.toggle('on',x.dataset.tier==='auto'));
+  document.querySelectorAll('.suggest').forEach(x=>x.classList.remove('show'));
+  if(MAP.map){try{MAP.map.destroy&&MAP.map.destroy();}catch(e){}MAP.map=null;}
+  (MAP.markers||[]).forEach(m=>{try{m.setMap(null);}catch(e){}});
+  (MAP.lines||[]).forEach(l=>{try{l.setMap(null);}catch(e){}});
+  MAP.markers=[];MAP.lines=[];MAP.ready=false;MAP.initToken=null;MAP.lastPoiClick=0;
+  STATE=null;NAV.target=null;closeNavSheet();
+  const out=document.getElementById('result');if(out)out.innerHTML=EMPTY_RESULT_HTML;
+  const chip=document.getElementById('mapStatusChip');if(chip)chip.textContent='🗺️ 等待填写参数';
+  setMapStatus('','');
+  setView('form');
+  document.getElementById('origin')?.focus();
+}
+
+function renderWeatherBlock(weather){
+  const adv=weatherAdvice(weather.list);
+  const wbDays=weather.list.map(w=>{
+    const ic=wb(w.code);
+    return '<div class="wday"><div class="dt">'+w.date.slice(5)+' '+WD[weekdayOf(w.date)]+'</div>'+
+      '<div class="ic">'+ic[0]+'</div><div class="tp">'+w.hi+'° / '+w.lo+'°</div>'+
+      '<div class="rn">💧 '+w.rain+'% '+ic[1]+'</div></div>';
+  }).join('');
+  return '<div class="sec-title">🌤️ 天气与气温 · '+(weather.live?'🔎 Open-Meteo 实时预报':'⏳ 月度气候参考（未取到实时预报，出行前查中国天气网）')+'</div>'+
+    '<div class="weather-strip">'+wbDays+'</div>'+
+    '<div class="advice-grid">'+
+    '<div class="adv"><b>👕 穿着建议</b>'+esc(adv.cloth)+'</div>'+
+    '<div class="adv"><b>⏱ 行程节奏（均温 '+adv.hi+'° / '+adv.lo+'°）</b><ul>'+adv.pace.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
+    '<div class="adv"><b>⚠️ 注意事项</b><ul>'+adv.notes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div></div>';
+}
+function renderOverview(cfg,city,weather,budget,chosen,intercity,dataSource){
+  const dif=cfg.budget-budget.total;
+  const bmsg=dif>=0?('预算内，预计结余 '+money(dif)):('超出预算 '+money(-dif)+'，建议减 1 天 / 降一档住宿 / 减少付费点');
+  const mapNote=dataSource.note;
+  const longAddr=cfg.origin.length>18||cfg.dest.length>32;
+  return '<div class="card"><div class="result-head"><div>'+
+    '<h2>🧳 '+esc(shortPlace(cfg.origin,cfg.originCity))+' → '+esc(shortPlace(cfg.dest))+' · '+cfg.days+'天'+cfg.nights+'晚</h2>'+
+    '<div class="sub">'+esc(cfg.date)+' 出发 · '+cfg.people+' 人 · '+chosen.T.name+(chosen.auto?'（按总预算自动匹配）':'')+' · '+esc(intercity.mode)+'（'+esc(intercity.kmLabel||('单程约 '+intercity.km+' km'))+'）</div>'+
+    (longAddr?'<div class="sub">📌 出发：'+esc(cfg.origin)+' ｜ 目的地：'+esc(cfg.dest)+'</div>':'')+
+    '</div><div style="display:flex;gap:6px"><button class="btn-ghost" type="button" onclick="window.print()">🖨️ 打印/PDF</button></div></div>'+
+    '<div class="stat-grid">'+
+    '<div class="stat"><b>'+cfg.days+'天'+cfg.nights+'晚</b><span>行程时长</span></div>'+
+    '<div class="stat"><b>'+cfg.people+' 人</b><span>同行人数</span></div>'+
+    '<div class="stat"><b>'+money(budget.perPerson)+'</b><span>预估人均</span></div>'+
+    '<div class="stat"><b>'+money(Math.round(budget.total/cfg.days))+'</b><span>日均总花费</span></div></div>'+
+    '<div class="budget-banner"><div><div class="lb">总预算 '+money(cfg.budget)+' · 预估总花费</div><div class="big">'+money(budget.total)+'</div></div>'+
+    '<div style="text-align:right;font-size:12px;font-weight:700">'+bmsg+'<br><span style="opacity:.85">大交通与落地花费已分列</span></div></div>'+
+    '<div id="weatherBlock">'+renderWeatherBlock(weather)+'</div>'+
+    '<div class="tl-tip info" style="margin-top:10px">🗺️ '+esc(mapNote)+' ｜ 🚆 '+esc(intercity.note)+'</div>'+
+    '</div>';
+}
+function renderItinerary(cfg,city,days,adv){
+  return '<div class="itinerary-wrap">'+days.map(d=>{
+    const items=d.events.map(ev=>{
+      if(ev.type==='poi'){
+        const p=ev.poi;
+        return '<div class="tl-item"><div class="tl-dot" style="background:'+DAY_COLORS[d.index%DAY_COLORS.length]+';box-shadow:0 0 0 1px '+DAY_COLORS[d.index%DAY_COLORS.length]+'"></div>'+
+          '<div class="tl-time">'+ev.time+' – '+ev.end+' · 停留 '+ev.stay+' 分钟</div>'+
+          '<div class="tl-box"><div class="tl-title"><span class="order-badge" style="background:'+DAY_COLORS[d.index%DAY_COLORS.length]+'">'+p.orderLabel+'</span>'+
+          esc(p.n)+' '+badge(p.tv)+'</div>'+
+          '<div class="tl-meta"><span>🎫 '+(p.t?money(p.t)+'/人':'免费/待核实')+' '+badge(p.tv)+'</span><span>🕒 '+esc(p.o)+'</span><span>📍 '+esc(p.c)+'</span></div>'+
+          '<div class="tl-desc">'+esc(p.w)+'</div>'+
+          '<div class="tl-tip warn">📝 '+esc(p.b)+'</div>'+
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
+          '<button type="button" class="locate-btn" onclick="focusPoi(\''+ev.uid+'\')">📍 地图定位 · 第'+p.orderLabel+'站</button>'+
+          '<button type="button" class="btn-nav alt" onclick="navToUid(\''+ev.uid+'\')">🧭 导航到此</button></div></div></div>';
+      }
+      if(ev.type==='trans'){
+        return '<div class="tl-item"><div class="tl-dot trans"></div><div class="tl-time">'+ev.time+' – '+ev.end+' · 预计 '+ev.minutes+' 分钟</div>'+
+          '<div class="trans-line"><b>🚕 '+esc(ev.mode)+'</b><span>'+esc(ev.desc)+'</span>'+
+          (ev.cost>0?'<span class="pill info">约 '+money(ev.cost)+'/段</span>':'<span class="pill ok">步行免费</span>')+'</div></div>';
+      }
+      if(ev.type==='food'||ev.type==='arrive'||ev.type==='return'||ev.type==='free'){
+        const ic=ev.type==='food'?'🍜':(ev.type==='free'?'🍃':(ev.type==='arrive'?'🚄':'🛫'));
+        return '<div class="tl-item"><div class="tl-dot '+(ev.type==='food'?'food':'trans')+'"></div><div class="tl-time">'+ev.time+(ev.end?' – '+ev.end:'')+'</div>'+
+          '<div class="tl-box"><div class="tl-title">'+ic+' '+esc(ev.title)+'</div>'+
+          '<div class="tl-desc">'+esc(ev.desc)+'</div>'+
+          (ev.mode?'<div class="tl-meta"><span>⏱ 约 '+ev.minutes+' 分钟</span><span>💰 参考 '+money(ev.cost)+'（'+'团队往返半程'+'）</span></div>':'')+'</div></div>';
+      }
+      return '';
+    }).join('');
+    const rainAlt=adv.maxRain>=40||adv.rainDays>=2
+      ? '室内备选：改为本地博物馆 / 大型商圈 / 特色茶馆，避开午后降雨高峰；打车替代长距离步行。'
+      : '晴天顺畅；若突降阵雨，就近转入商场/博物馆，把户外段顺延至雨停后。';
+    const peak=d.skippedMonday.length
+      ? '🏔 闭馆避让：'+d.skippedMonday.join('、')+' 周一闭馆，已自动换到其它日期，请以官方公告为准 ⏳。'
+      : '🏔 高峰错时：核心景点尽量开园后 1 小时入园，午餐错开 12:00 高峰，夜景选 19:00 前到位。';
+    return '<div class="day-card" id="day'+(d.index+1)+'">'+
+      '<div class="day-head"><div><h3>Day '+(d.index+1)+' · '+esc(d.title)+'</h3>'+
+      '<div class="date">'+d.date+' '+WD[d.dow]+' · '+d.route.length+' 个主要点位 · 路线已按就近排序</div></div>'+
+      '<span class="day-cost">当日预估 '+money(d.daySum||0)+'</span></div>'+
+      '<div class="timeline">'+items+'</div>'+
+      '<div class="day-foot"><div class="rain">☔ '+rainAlt+'</div><div class="peak">'+peak+'</div>'+
+      '<div>💰 当日构成：交通 '+money((d.dayCat&&d.dayCat.tr)||0)+' · 住宿 '+money((d.dayCat&&d.dayCat.ho)||0)+
+      ' · 门票 '+money((d.dayCat&&d.dayCat.ti)||0)+' · 餐饮 '+money((d.dayCat&&d.dayCat.me)||0)+
+      ' · 市内+物资 '+money((d.dayCat&&d.dayCat.lo)||0)+'</div></div></div>';
+  }).join('')+'</div>';
+}
+function renderBudget(cfg,budget,chosen,intercity,city,days){
+  const C=budget.cat;
+  const rows=[['大交通(往返)',C.inter],['住宿',C.hotel],['门票',C.ticket],['餐饮',C.meal],['市内交通',C.local],['物资与纪念品',C.misc]];
+  const max=Math.max(...rows.map(r=>r[1]),1);
+  const colors=['#0d9488','#2563eb','#f59e0b','#f97316','#059669','#64748b'];
+  const bars=rows.map((r,i)=>'<div class="bar-row"><span>'+r[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(r[1]/max*100)+'%;background:'+colors[i]+'"></div></div><span class="amt">'+money(r[1])+'</span></div>').join('');
+  const maxDaily=Math.max(...budget.daily.map(x=>x.sum),1);
+  const db=budget.daily.map((x,i)=>'<div class="db-card"><span>Day'+(i+1)+' · '+x.date.slice(5)+'</span><b>'+money(x.sum)+'</b>'+
+    '<div class="db-bar"><i style="width:'+Math.round(x.sum/maxDaily*100)+'%"></i></div></div>').join('');
+  const trows=Object.keys(chosen.budgets).map(k=>{
+    const b=chosen.budgets[k];
+    return '<tr class="'+(k===chosen.key?'hl':'')+'"><td><b>'+b.T.name+'</b>'+(k===chosen.key?' ✅ 当前':'')+'</td>'+
+      '<td>'+b.T.desc+'</td><td class="num">'+money(b.cat.inter)+'</td><td class="num">'+money(b.cat.hotel)+'</td>'+
+      '<td class="num">'+money(b.cat.meal+b.cat.ticket+b.cat.local+b.cat.misc)+'</td>'+
+      '<td class="num">'+money(b.total)+'</td><td class="num">'+money(b.perPerson)+'</td></tr>';
+  }).join('');
+  const pit=city.pitfalls.map(x=>'<li>'+esc(x)+'</li>').join('');
+  return '<div class="card"><div class="card-h"><h2>💰 总预算与每日预算概览</h2><span class="hint">每项写明 单价 × 数量 · 加总自洽</span></div>'+
+    '<div class="bars">'+bars+'</div>'+
+    '<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:12px;padding-top:9px;font-weight:900">'+
+    '<span>总花费 = 六类之和</span><span style="color:var(--brand-deep);font-size:18px">'+money(budget.total)+'（人均 '+money(budget.perPerson)+'）</span></div>'+
+    '<div class="mini-note">逐项核算：大交通 '+money(intercity.oneWay)+'/人/单程 × 2 × '+cfg.people+' 人'+
+      '；住宿 '+money(budget.T.hotel)+'/间夜 × '+budget.rooms+' 间 × '+cfg.nights+' 夜；餐饮 '+money(budget.T.meal)+'/人/天 × '+cfg.people+' 人 × '+cfg.days+' 天；门票按行程所选景点 × '+cfg.people+' 人；物资 '+money(budget.T.misc)+'/人/天 × '+cfg.people+' 人 × '+cfg.days+' 天。</div>'+
+    '<div class="sec-title">📅 每日预算（'+money(budget.total)+' = 每日之和 '+money(budget.dailySum)+'）</div>'+
+    '<div class="daily-budget">'+db+'</div>'+
+    '<div class="sec-title">⚖️ 三档预算对照（大交通 / 住宿 / 落地其余 / 总额 / 人均）</div>'+
+    '<div style="overflow:auto"><table><thead><tr><th>档位</th><th>定位</th><th>大交通</th><th>住宿</th><th>餐饮+门票+市内+物资</th><th>总额</th><th>人均</th></tr></thead><tbody>'+trows+'</tbody></table></div>'+
+    '<div class="sec-title">🚨 目的地高发避坑（'+esc(cfg.dest)+'）</div>'+
+    '<div class="warn-box"><h3>出发前一定看这 '+city.pitfalls.length+' 条</h3><ul>'+pit+'</ul>'+
+    '<div style="font-size:11px;margin-top:8px;opacity:.9">以上含 🔎 本次核实与 ⏳ 公开经验；门票、开放状态、放票时刻、余票均为易变信息，出行前请通过景区官方公众号、12306、携程/美团/高德复核。</div></div>'+
+    '<div class="sec-title">🆘 应急备用方案 Plan B</div>'+
+    '<div class="emg-grid">'+
+    '<div class="emg"><b>🌧️ 突发降雨 / 极端天气</b><p>触发：降雨概率≥50% 或气象预警 → 立刻把户外点换成本地博物馆/商圈，已购船票/索道关注停运公告</p><p>额外花费：打车约 +30~80 元/段</p></div>'+
+    '<div class="emg"><b>🏛️ 临时闭馆 / 约不到票</b><p>触发：约满或临时公告 → 改同城区平替点位，或切到次日时段；在官方渠道申请退票</p><p>额外花费：通常 0 元，改期交通另计</p></div>'+
+    '<div class="emg"><b>🚄 误车 / 航班延误</b><p>触发：晚点或错过检票 → 立刻在 12306 / 航司 App 改签，保留延误证明</p><p>额外花费：改签费 ⏳ 以承运方规则为准</p></div>'+
+    '<div class="emg"><b>🍜 排队爆满 / 店已歇业</b><p>触发：等位超 40 分钟 → 换同商圈备选店，午餐错峰至 13:30 后、晚餐 17:30 前</p><p>额外花费：人均持平或 ±30 元</p></div>'+
+    '<div class="emg"><b>🩺 身体不适 / 中暑 / 受伤</b><p>触发：明显不适 → 立即中止当日户外段，就近医院就诊；异地就医先问清医保备案</p><p>额外花费：视情况 ⏳</p></div>'+
+    '<div class="emg"><b>📱 手机没电 / 断网</b><p>出发前截图保存本页与门票订单，记下集合点与住宿地址；充电宝随身携带</p><p>额外花费：共享充电宝约 3~6 元/小时 ⏳</p></div></div>'+
+    '</div>';
+}
+function renderMapPanel(cfg,days){
+  const filters='<button type="button" class="btn-ghost on" data-day="all">全部路线</button>'+
+    days.map((d,i)=>'<button type="button" class="btn-ghost" data-day="'+i+'">Day'+(i+1)+'</button>').join('');
+  const leg=days.map(d=>'<span><i style="background:'+DAY_COLORS[d.index%DAY_COLORS.length]+'"></i>Day'+(d.index+1)+'</span>').join('');
+  const tgt=NAV.target||{name:cfg.dest,pos:[0,0]};
+  return '<div class="card map-panel"><div class="card-h"><h2>🗺️ 真实地图 · 路线顺序</h2><span class="hint">双指缩放 / 拖动 / 点标记或地图空白处唤起导航</span></div>'+
+    '<div class="map-toolbar" id="mapToolbar">'+
+    '<button type="button" class="btn-nav" onclick="launchNavCurrent()">🧭 一键导航到此地</button>'+filters+'</div>'+
+    '<div class="map-box"><div id="map"></div>'+
+    '<div class="map-status" id="mapStatus"></div>'+
+    '<div class="poi-pop" id="poiPop"></div>'+
+    '<div class="map-nav-bar show" id="mapNavBar">'+
+    '<div class="tgt"><b>🎯 '+esc(tgt.name)+'</b><small id="navCoord">'+tgt.pos[0].toFixed(4)+', '+tgt.pos[1].toFixed(4)+' · 点地图或按钮唤起导航</small></div>'+
+    '<button type="button" class="btn-nav" onclick="launchNavCurrent()">🧭 去这里</button></div></div>'+
+    '<div class="map-legend">'+leg+'<span>🔵 数字 = 游览顺序</span><span>实线 = 当日路线</span></div>'+
+    '<div class="route-list" id="routeList"></div>'+
+    '<div class="mini-note">点位采用 GCJ-02 坐标；路线为按天就近排序的示意连线，非实时导航。点击地图或「去这里」将唤起手机已安装的导航 App 并直接进入该地点的路线规划；若未安装会给出明确提示 ⏳。</div></div>';
+}
+function renderRouteList(){
+  const el=document.getElementById('routeList');if(!el||!STATE)return;
+  const all=[];
+  STATE.days.forEach(d=>d.route.forEach((p,i)=>all.push({uid:'d'+(d.index+1)+'_'+(i+1),day:d.index,order:p.orderLabel,name:p.n,pos:p.p,t:p.t,w:p.w})));
+  const list=STATE.mapFilter==='all'?all:all.filter(x=>x.day===STATE.mapFilter);
+  el.innerHTML=list.map(x=>'<div class="route-row" onclick="focusPoi(\''+x.uid+'\')">'+
+    '<b style="background:'+DAY_COLORS[x.day%DAY_COLORS.length]+'">'+x.order+'</b>'+
+    '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</span>'+
+    '<button type="button" class="locate-btn" onclick="event.stopPropagation();navToUid(\''+x.uid+'\')">🧭 导航</button>'+
+    '</div>').join('')||'<div style="padding:10px;color:var(--muted)">当日暂无点位</div>';
+}
+function updateNavBar(){
+  const t=NAV.target,bar=document.getElementById('mapNavBar');
+  if(!t||!bar)return;
+  const b=bar.querySelector('.tgt b'),s=document.getElementById('navCoord');
+  if(b)b.textContent='🎯 '+t.name;
+  if(s)s.textContent=t.pos[0].toFixed(4)+', '+t.pos[1].toFixed(4)+' · 点地图或按钮唤起导航';
+}
+function setNavTarget(name,pos){
+  NAV.target={name,pos};updateNavBar();
+}
+function navToUid(uid){
+  const f=findPoiByUid(uid);if(!f)return;
+  setNavTarget(f.p.n,f.p.p);
+  showPoiPop(uid);
+  launchNavigation(f.p.n,f.p.p);
+}
+
+/* ==================== 9. 高德地图联动（GCJ-02，[lng,lat]） ==================== */
+function pinSvg(num,color){
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="44" viewBox="0 0 34 44">'+
+    '<path d="M17 42C17 42 2 27.5 2 16a15 15 0 0 1 30 0c0 11.5-15 26-15 26z" fill="'+color+'" stroke="#fff" stroke-width="2.5"/>'+
+    '<circle cx="17" cy="16" r="10" fill="#fff"/>'+
+    '<text x="17" y="20.5" text-anchor="middle" font-size="12" font-weight="700" font-family="Arial" fill="'+color+'">'+num+'</text></svg>');
+}
+function setMapStatus(chipText,html){
+  const chip=document.getElementById('mapStatusChip');
+  const st=document.getElementById('mapStatus');
+  if(chip&&chipText)chip.textContent=chipText;
+  if(st){
+    if(html){st.className='map-status show';st.innerHTML=html;}
+    else st.className='map-status';
+  }
+}
+function fitBounds(points){
+  if(!MAP.map||!points.length)return;
+  const list=MAP.markers||[];
+  try{if(list.length){MAP.map.setFitView(list,false,[45,45,45,45]);return;}}catch(e){}
+  let minLat=90,maxLat=-90,minLng=180,maxLng=-180;
+  points.forEach(p=>{minLat=Math.min(minLat,p[0]);maxLat=Math.max(maxLat,p[0]);minLng=Math.min(minLng,p[1]);maxLng=Math.max(maxLng,p[1]);});
+  const lat=(minLat+maxLat)/2,lng=(minLng+maxLng)/2;
+  const span=Math.max(maxLat-minLat,maxLng-minLng);
+  MAP.map.setZoomAndCenter(span>0.15?10:(span>0.08?11:(span>0.03?12:13)),[lng,lat]);
+}
+async function initMap(cfg,days,city){
+  const box=document.getElementById('map');if(!box)return;
+  MAP.lastCity=city;
+  const token=Symbol('mapInit');MAP.initToken=token;
+  if(!amapKeyReady()){
+    setMapStatus('⚠️ 高德地图待配置 Key',
+      '⚠️ 尚未启用高德真地图：请将代码中的 <b>AMAP_KEY</b> 占位符替换为你在<a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener">高德开放平台</a>申请的「Web端(JS API)」Key。<br>'+
+      '配置后即可显示真地图、缩放拖动、地址精确落点与输入联想；行程与路线顺序不受影响。');
+    return;
+  }
+  setMapStatus('🗺️ 高德地图加载中…','🗺️ 正在加载高德地图 SDK…');
+  const ok=await loadAmapSdk();
+  if(MAP.initToken!==token||!document.body.contains(box))return;
+  if(!ok){
+    setMapStatus('⚠️ 高德地图加载失败',amapFailHtml());
+    return;
+  }
+  try{
+    /* 每次重渲染都会重建 #map 节点，因此必须销毁旧实例并在当前节点上重新挂载地图 */
+    if(MAP.map){try{MAP.map.destroy&&MAP.map.destroy();}catch(e){}MAP.map=null;}
+    (MAP.markers||[]).forEach(m=>{try{m.setMap(null);}catch(e){}});
+    (MAP.lines||[]).forEach(l=>{try{l.setMap(null);}catch(e){}});
+    MAP.markers=[];MAP.lines=[];MAP.ready=false;
+    MAP.map=new AMap.Map('map',{zoom:city.zoom||11,center:[city.center[1],city.center[0]],viewMode:'2D'});
+    MAP.ready=true;
+    /* 点击地图空白处即可唤起手机导航软件，直接进入当前目标地点的路线规划 */
+    MAP.map.on('click',()=>{
+      if(Date.now()-(MAP.lastPoiClick||0)<600)return;
+      if(NAV.target)launchNavigation(NAV.target.name,NAV.target.pos);
+    });
+    setMapStatus('✅ 高德真地图已就绪','');
+    updateMapLayers();
+  }catch(e){
+    setMapStatus('⚠️ 高德地图初始化失败','⚠️ 高德地图初始化失败：'+esc(e.message));
+  }
+}
+function updateMapLayers(){
+  if(!MAP.ready||!STATE)return;
+  (MAP.markers||[]).forEach(m=>{try{m.setMap(null);}catch(e){}});
+  (MAP.lines||[]).forEach(l=>{try{l.setMap(null);}catch(e){}});
+  const markers=[],lines=[],pts=[];
+  STATE.days.forEach(d=>{
+    const color=DAY_COLORS[d.index%DAY_COLORS.length];
+    if(STATE.mapFilter!=='all'&&STATE.mapFilter!==d.index)return;
+    d.route.forEach((p,i)=>{
+      const uid='d'+(d.index+1)+'_'+(i+1);
+      const pos=[p.p[1],p.p[0]];
+      const m=new AMap.Marker({
+        position:pos,
+        content:'<div class="amap-pin"><img src="'+pinSvg(d.index+1,color)+'" width="34" height="44" alt=""></div>',
+        offset:new AMap.Pixel(-17,-42),
+        title:p.n,
+        zIndex:100+i
+      });
+      m.on('click',()=>showPoiPop(uid));
+      markers.push(m);pts.push(p.p);
+    });
+    if(d.route.length>=2){
+      lines.push(new AMap.Polyline({
+        path:d.route.map(p=>[p.p[1],p.p[0]]),
+        strokeColor:color,strokeWeight:5,strokeOpacity:.92,
+        isOutline:true,outlineColor:'#ffffff',outlineWeight:2,
+        lineJoin:'round',lineCap:'round',zIndex:50
+      }));
+    }
+  });
+  MAP.markers=markers;MAP.lines=lines;
+  lines.forEach(l=>l.setMap(MAP.map));
+  markers.forEach(m=>m.setMap(MAP.map));
+  fitBounds(pts);
+  renderRouteList();
+  const pop=document.getElementById('poiPop');if(pop)pop.classList.remove('show');
+}
+function findPoiByUid(uid){
+  for(const d of STATE.days){
+    for(let i=0;i<d.route.length;i++){
+      const id='d'+(d.index+1)+'_'+(i+1);
+      if(id===uid){const p=d.route[i];return {p,d,i,uid,id,next:d.route[i+1]?('d'+(d.index+1)+'_'+(i+2)):null};}
+    }
+  }
+  return null;
+}
+function showPoiPop(uid){
+  const f=findPoiByUid(uid);if(!f)return;
+  MAP.lastPoiClick=Date.now();
+  setNavTarget(f.p.n,f.p.p);
+  const pop=document.getElementById('poiPop');
+  const color=DAY_COLORS[f.d.index%DAY_COLORS.length];
+  pop.innerHTML='<div class="ph"><b><span class="order-badge" style="background:'+color+'">'+(f.i+1)+'</span> '+esc(f.p.n)+
+    ' '+badge(f.p.tv)+'</b><button type="button" class="close" onclick="document.getElementById(\'poiPop\').classList.remove(\'show\')">×</button></div>'+
+    '<div class="pmeta">Day'+(f.d.index+1)+' 第 '+(f.i+1)+' 站 · 预计停留 '+f.p.s+' 小时 · 门票 '+(f.p.t?money(f.p.t)+'/人':'免费/待核实')+
+    ' · 坐标 '+f.p.p[0].toFixed(4)+','+f.p.p[1].toFixed(4)+'</div>'+
+    '<div class="pmeta">'+esc(f.p.w)+'</div>'+
+    '<div class="pact"><button type="button" class="btn-nav" onclick="launchNavCurrent()">🧭 导航到此处</button>'+
+    '<button type="button" class="locate-btn" onclick="document.getElementById(\'day'+(f.d.index+1)+'\')?.scrollIntoView({behavior:\'smooth\',block:\'start\'})">📅 看当日行程</button></div>';
+  pop.classList.add('show');
+}
+function focusPoi(uid){
+  if(window.innerWidth<=860&&document.body.dataset.view!=='map')setView('map');
+  showPoiPop(uid);
+  const f=findPoiByUid(uid);if(!f)return;
+  if(MAP.ready&&MAP.map)MAP.map.setZoomAndCenter(14,[f.p.p[1],f.p.p[0]]);
+  const card=document.querySelector('.map-box');if(card&&window.innerWidth<=860)card.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function setView(v){
+  document.body.dataset.view=v;
+  document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  if(v==='map'&&MAP.map)setTimeout(()=>{try{MAP.map.resize();}catch(e){}},80);
+  if(v!=='form')window.scrollTo(0,0);
+}
+
+/* ==================== 9b. 手机端导航软件唤起（GCJ-02 / BD-09） ==================== */
+function gcjToBd09(lat,lng){
+  const pi=Math.PI,a=6378245.0,ee=0.00669342162296594323,x=lng,y=lat;
+  let dLat=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x));
+  dLat+=(20*Math.sin(6*x*pi)+20*Math.sin(2*x*pi))*2/3+(20*Math.sin(y*pi)+40*Math.sin(y/3*pi))*2/3+
+    (160*Math.sin(y/12*pi)+320*Math.sin(y*pi/30))*2/3;
+  let dLon=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x));
+  dLon+=(20*Math.sin(6*x*pi)+20*Math.sin(2*x*pi))*2/3+(20*Math.sin(x*pi)+40*Math.sin(x/5*pi))*2/3+
+    (150*Math.sin(x/12*pi)+300*Math.sin(x/30*pi))*2/3;
+  const rad=y/180*pi;let magic=Math.sin(rad);magic=1-ee*magic*magic;
+  const sq=Math.sqrt(magic);
+  dLat=(dLat*180)/((a*(1-ee))/(magic*sq)*pi);
+  dLon=(dLon*180)/(a/sq*Math.cos(rad)*pi);
+  const ggLat=y+dLat,ggLng=x+dLon;
+  const z=Math.sqrt(ggLng*ggLng+ggLat*ggLat)-0.00002*Math.sin(ggLat*3000/180*pi);
+  const th=Math.atan2(ggLat,ggLng)-0.000003*Math.cos(ggLng*3000/180*pi);
+  return [z*Math.sin(th)+0.006,z*Math.cos(th)+0.0065];
+}
+function buildNavUris(name,pos){
+  const lat=pos[0],lng=pos[1],nm=encodeURIComponent(name||'目标地点'),src='xingce-travel-guide';
+  const bd=gcjToBd09(lat,lng);
+  return {
+    amapIos:'iosamap://path?sourceApplication='+src+'&dlat='+lat+'&dlon='+lng+'&dname='+nm+'&dev=0&t=0',
+    amapAndroid:'androidamap://route/plan/?sourceApplication='+src+'&dlat='+lat+'&dlon='+lng+'&dname='+nm+'&dev=0&t=0',
+    baiduIos:'baidumap://map/direction?destination=latlng:'+bd[0].toFixed(6)+','+bd[1].toFixed(6)+'|name:'+nm+'&mode=driving&src='+src,
+    baiduAndroid:'intent://map/direction?destination=latlng:'+bd[0].toFixed(6)+','+bd[1].toFixed(6)+'|name:'+nm+'&mode=driving&src='+src+'#Intent;scheme=baidumap;package=com.baidu.BaiduMap;end',
+    qq:'qqmap://map/routeplan?type=drive&tocoord='+lat+','+lng+'&to='+nm+'&referer='+src,
+    amapWeb:'https://uri.amap.com/navigation?to='+lng+','+lat+','+nm+'&mode=car&policy=1&src='+src+'&coordinate=gaode&callnative=1',
+    baiduWeb:'https://api.map.baidu.com/direction?destination=latlng:'+lat+','+lng+'|name:'+nm+'&mode=driving&output=html&coord_type=gcj02&src='+src,
+    qqWeb:'https://apis.map.qq.com/uri/v1/routeplan?type=drive&to='+nm+'&tocoord='+lat+','+lng+'&referer='+src
+  };
+}
+function mobileEnv(){
+  const ua=navigator.userAgent||'';
+  return {ios:/iPhone|iPad|iPod/i.test(ua),android:/Android/i.test(ua),
+    mobile:/Android|iPhone|iPad|iPod|Mobile/i.test(ua),wechat:/MicroMessenger/i.test(ua)};
+}
+function showToast(msg,ms){
+  const t=document.getElementById('toast');if(!t)return;
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(showToast._t);showToast._t=setTimeout(()=>t.classList.remove('show'),ms||2600);
+}
+function openAppScheme(uri){
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=ok=>{if(done)return;done=true;
+      document.removeEventListener('visibilitychange',onVis);
+      window.removeEventListener('pagehide',onHide);
+      clearTimeout(timer);resolve(ok);};
+    const onVis=()=>{if(document.visibilityState==='hidden')finish(true);};
+    const onHide=()=>finish(true);
+    document.addEventListener('visibilitychange',onVis);
+    window.addEventListener('pagehide',onHide);
+    const timer=setTimeout(()=>finish(false),2500);
+    try{location.href=uri;}catch(e){finish(false);}
+  });
+}
+function closeNavSheet(){document.getElementById('navMask')?.classList.remove('show');}
+function showNavSheet(reason,name,pos,U){
+  const mask=document.getElementById('navMask'),sheet=document.getElementById('navSheet');
+  if(!mask||!sheet)return;
+  NAV.current={name,pos,U};
+  const env=mobileEnv();
+  const extra=env.wechat?'<br>当前在微信/内置浏览器中，外部 App 跳转可能被限制，请点右上角「···」→ 在浏览器中打开后再试。':'';
+  sheet.innerHTML='<h3>🧭 手机导航路线规划 <button type="button" class="close" onclick="closeNavSheet()" aria-label="关闭">×</button></h3>'+
+    '<div class="tgt-line">📍 '+esc(name)+'<br><span style="font-weight:400;color:var(--muted);font-size:12px">GCJ-02 坐标 '+pos[0].toFixed(5)+', '+pos[1].toFixed(5)+'</span></div>'+
+    '<div class="reason">'+esc(reason)+extra+'</div>'+
+    '<button type="button" class="nav-app-btn" onclick="retryNav(\'amap\')">🗺️ <span><b>高德地图</b><small>唤起已安装 App，直接进入该地点路线规划</small></span></button>'+
+    '<button type="button" class="nav-app-btn" onclick="retryNav(\'baidu\')">🔵 <span><b>百度地图</b><small>自动换算 BD-09 坐标并进入驾车路线规划</small></span></button>'+
+    '<button type="button" class="nav-app-btn" onclick="retryNav(\'qq\')">💙 <span><b>腾讯地图</b><small>唤起 App 或直接进入路线规划</small></span></button>'+
+    '<div class="sheet-foot"><button type="button" onclick="copyNavInfo()">📋 复制地址与坐标</button>'+
+    '<button type="button" onclick="openNavWeb(\'amap\')">🌐 打开高德网页导航</button>'+
+    '<button type="button" onclick="openNavWeb(\'baidu\')">🌐 百度网页导航</button></div>';
+  mask.classList.add('show');
+}
+async function launchNavigation(name,pos,provider){
+  if(!pos||!isFinite(pos[0])||!isFinite(pos[1])){showToast('暂无有效坐标，无法发起导航');return;}
+  setNavTarget(name,pos);
+  const U=buildNavUris(name,pos),env=mobileEnv();
+  provider=provider||'amap';
+  NAV.current={name,pos,U};
+  let uri='',label='高德地图';
+  if(provider==='baidu'){uri=env.ios?U.baiduIos:U.baiduAndroid;label='百度地图';}
+  else if(provider==='qq'){uri=U.qq;label='腾讯地图';}
+  else uri=env.ios?U.amapIos:U.amapAndroid;
+  if(!env.mobile){
+    showNavSheet('当前为电脑浏览器，无法唤起手机导航软件。请在手机浏览器打开本页面，或使用下方网页版路线规划。',name,pos,U);
+    return;
+  }
+  showToast('正在唤起手机'+label+'…',1800);
+  const ok=await openAppScheme(uri);
+  if(ok){showToast('已唤起'+label+'，请在 App 内确认路线');return;}
+  closeNavSheet();
+  showNavSheet('未能唤起「'+label+'」：手机可能未安装该导航软件，或当前浏览器限制了外部 App 跳转。请切换下方其它导航软件、打开网页版规划，或复制地址与坐标手动搜索。',name,pos,U);
+}
+function launchNavCurrent(){if(NAV.target)launchNavigation(NAV.target.name,NAV.target.pos);}
+function retryNav(provider){if(NAV.current)launchNavigation(NAV.current.name,NAV.current.pos,provider);}
+function openNavWeb(provider){
+  if(!NAV.current)return;
+  const U=NAV.current.U;
+  window.open(provider==='baidu'?U.baiduWeb:provider==='qq'?U.qqWeb:U.amapWeb,'_blank','noopener');
+}
+function copyNavInfo(){
+  if(!NAV.current)return;
+  const {name,pos}=NAV.current;
+  const txt=name+'（GCJ-02：'+pos[0].toFixed(6)+','+pos[1].toFixed(6)+'）';
+  const ok=()=>showToast('已复制：'+txt);
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');ok();}catch(e){showToast('复制失败，请手动记下坐标');}
+    ta.remove();
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+  else fallback();
+}
+
+/* ==================== 10. 主流程（首屏零等待，高德定位异步增强） ==================== */
+const DEFAULT_PITFALLS=[
+  '热门景区实行实名预约，节假日务必提前在官方渠道锁票 ⏳',
+  '自由行警惕路边低价一日游与购物店，签合同前看清行程单',
+  '景区餐饮普遍溢价，正餐建议到地铁沿线或本地居民区',
+  '出发前复核天气、交通与景区公告，截图保存订单与门票',
+  '贵重物品随身，夜间出行优先选择正规网约车'];
+const DEFAULT_CLIMATE=[[24,16,35],[24,16,35],[25,17,35],[26,18,35],[28,21,40],[30,23,45],
+  [31,25,45],[31,25,42],[29,23,35],[27,20,30],[25,18,28],[23,16,26]];
+/* 统一计划装配：单目的地排程 → 预算 → 逐日气候 */
+function buildPlan(cfg,stop,originPos,dataSource){
+  cfg.dest=stop.name;cfg.destCity=stop.cityKey||'';
+  const cityObj=stop.cityObj;
+  const intercity=estimateIntercity(cfg.origin,stop.name,originPos,stop.pos);
+  const cityTpl=cityObj||{foods:['本地特色菜','老字号小吃','夜市风味','时令美食']};
+  const chosen=chooseTier(cfg,buildItinerary(cfg,cityTpl,stop.pois,intercity),intercity);
+  const days=buildItinerary(cfg,cityTpl,stop.pois,intercity);
+  const budget=calcBudget(cfg,days,intercity,chosen.key);
+  const climate=cityObj?{center:stop.pos,climate:cityObj.climate}:{center:stop.pos,climate:DEFAULT_CLIMATE};
+  const weather={list:climateFallback(climate,cfg.date,cfg.days),live:false};
+  budget.daily.forEach((x,i)=>{days[i].daySum=x.sum;days[i].dayCat={tr:x.inter,ho:x.hotel,ti:x.ticket,me:x.meal,lo:x.local+x.misc,mi:x.misc};});
+  days.forEach(d=>d.route.forEach((p,i)=>{p.orderLabel=(d.index+1)+'-'+(i+1);}));
+  const pitfalls=(cityObj&&cityObj.pitfalls)?cityObj.pitfalls:DEFAULT_PITFALLS;
+  return {days,intercity,budget,chosen,weather,dataSource,pitfalls,stop,climate};
+}
+function renderGenerated(cfg,plan,seq){
+  const out=document.getElementById('result');
+  const {days,intercity,budget,chosen,weather,dataSource,pitfalls,stop,climate}=plan;
+  const center=stop.pos;
+  const cityObj=stop.cityObj?{...stop.cityObj,start:center}:null;
+  STATE={cfg,city:cityObj,days,intercity,budget,chosen,weather,mapFilter:'all',dataSource,
+    geo:{originExact:false,destExact:false,originC:center,cityC:center}};
+  setNavTarget(stop.name||cfg.dest,center);
+  out.innerHTML='<div id="viewOverview">'+renderOverview(cfg,cityObj||{},weather,budget,chosen,intercity,dataSource)+'</div>'+
+    '<div id="viewPlan">'+renderItinerary(cfg,cityObj||{},days,weatherAdvice(weather.list))+'</div>'+
+    '<div id="viewMap">'+renderMapPanel(cfg,days)+'</div>'+
+    '<div id="viewBudget">'+renderBudget(cfg,budget,chosen,intercity,cityObj||{pitfalls},days)+'</div>';
+  document.querySelectorAll('#mapToolbar button[data-day]').forEach(b=>b.addEventListener('click',()=>{
+    STATE.mapFilter=b.dataset.day==='all'?'all':parseInt(b.dataset.day,10);
+    document.querySelectorAll('#mapToolbar button[data-day]').forEach(x=>x.classList.toggle('on',x===b));
+    updateMapLayers();
+  }));
+  initMap(cfg,days,{center,zoom:(cityObj&&cityObj.zoom)||11});
+  if(window.innerWidth<=860)setView('plan');
+  /* 实时天气异步回填，不阻塞首屏 */
+  fetchWeather(climate,cfg.date,cfg.days).then(w=>{
+    const block=document.getElementById('weatherBlock');
+    if(seq!==GEN_SEQ||!w.live||!block)return;
+    STATE.weather=w;block.innerHTML=renderWeatherBlock(w);
+  });
+}
+function generate(){
+  const cfg={
+    dest:document.getElementById('dest').value.trim(),
+    origin:document.getElementById('origin').value.trim(),
+    days:Math.min(10,Math.max(1,parseInt(document.getElementById('days').value,10)||3)),
+    nights:Math.min(9,Math.max(0,parseInt(document.getElementById('nights').value,10)||0)),
+    people:Math.min(20,Math.max(1,parseInt(document.getElementById('people').value,10)||2)),
+    budget:Math.max(300,parseInt(document.getElementById('budget').value,10)||5000),
+    date:document.getElementById('date').value,
+    tier:document.querySelector('#tierPick .tier-btn.on').dataset.tier
+  };
+  if(!cfg.dest){alert('请填写目的地');return;}
+  if(!cfg.date){cfg.date=defaultTravelDate();document.getElementById('date').value=cfg.date;}
+  if(!cfg.origin)cfg.origin=cfg.dest;
+  cfg.originCity=extractCityName(cfg.origin)||'';
+  cfg.destCity=extractCityName(cfg.dest)||'';
+  if(cfg.nights!==cfg.days-1){cfg.nights=Math.max(0,cfg.days-1);document.getElementById('nights').value=cfg.nights;}
+  const seq=++GEN_SEQ;
+  const out=document.getElementById('result');
+  out.innerHTML='<div class="card empty"><div class="e-ic">⏳</div>正在生成 '+esc(cfg.dest)+' '+cfg.days+' 天行程…</div>';
+  const city=CITIES[cfg.destCity];
+  const originFallback=ORIGINS[cfg.originCity]||(CITIES[cfg.originCity]&&CITIES[cfg.originCity].center)||(city&&city.center)||ORIGINS['上海'];
+  const destFallback=ORIGINS[cfg.destCity]||(city&&city.center)||[31.23,121.47];
+  const makeStop=(pos,pois)=>({name:cfg.dest,cityKey:cfg.destCity,pos,
+    cityObj:city?{...city,start:pos}:null,pois});
+  const baseNote=city
+    ? '已启用 '+cfg.destCity+' 精选景点库，🔎 项为本次联网核实自景区官方渠道，⏳ 项请出行前复核。'
+    : '⚠️ '+cfg.dest+' 尚未内置精选库，正在尝试高德检索真实点位 ⏳。';
+  const geoHint=amapKeyReady()?'（正在高德精确落点…）':'（配置高德 Key 可按具体地址精确落点）';
+  /* 首屏同步渲染，绝不被地图 SDK / 地理编码阻塞 */
+  renderGenerated(cfg,buildPlan(cfg,makeStop(destFallback,city?city.pois:genericCityPois(cfg.destCity||cfg.dest,destFallback)),originFallback,{note:baseNote+'📍 按城市中心估算'+geoHint}),seq);
+  if(!amapKeyReady())return;
+  /* 后台精确落点与真实 POI 检索，完成后局部刷新 */
+  (async()=>{
+    const ok=await loadAmapSdk();
+    if(seq!==GEN_SEQ)return;
+    if(!ok){setMapStatus('⚠️ 高德地图加载失败',amapFailHtml());return;}
+    try{
+      const [og,dg]=await Promise.all([
+        geocodeAddress(cfg.origin,originFallback,cfg.originCity),
+        geocodeAddress(cfg.dest,destFallback,cfg.destCity)
+      ]);
+      if(seq!==GEN_SEQ)return;
+      let pois=city?city.pois:null,note=baseNote;
+      if(!city){
+        const res=await searchCityPois(cfg.destCity||cfg.dest,dg.exact?dg.pos:null,cfg.dest);
+        if(seq!==GEN_SEQ)return;
+        if(res.ok){pois=res.pois;note='高德地图实时检索到 '+pois.length+' 个 '+cfg.dest+' 真实景点（坐标来自高德地图 ⏳，开放与票价请复核）。';}
+        else{pois=genericCityPois(cfg.destCity||cfg.dest,dg.pos);note='⚠️ '+cfg.dest+' 尚未内置精选库，且高德检索暂不可用（'+res.reason+'），已降级为通用行程框架，点位请自行替换为当地真实景点 ⏳。';}
+      }
+      const geoNote=(dg.exact?'📍 目的地具体地址已高德精确落点':'📍 目的地按城市中心估算')+
+        '；'+(og.exact?'出发地已精确落点':'出发地按城市中心估算');
+      renderGenerated(cfg,buildPlan(cfg,makeStop(dg.pos,pois),og.pos,{note:note+geoNote}),seq);
+    }catch(e){
+      if(seq===GEN_SEQ)setMapStatus('⚠️ 高德定位异常','⚠️ 高德地址定位暂不可用，已按城市中心展示行程与路线。');
+    }
+  })();
+}
+
+/* ==================== 11. 初始化与事件 ==================== */
+function setupSuggest(inputId){
+  const inp=document.getElementById(inputId);
+  const box=document.createElement('div');
+  box.className='suggest';box.id='suggest_'+inputId;
+  inp.parentNode.appendChild(box);
+  let timer=null,ac=null,seq=0;
+  const hide=()=>box.classList.remove('show');
+  inp.addEventListener('input',()=>{
+    clearTimeout(timer);hide();
+    const kw=inp.value.trim();
+    if(kw.length<2)return;
+    timer=setTimeout(async()=>{
+      const ok=await loadAmapSdk();
+      if(!ok||!AMap.AutoComplete)return;
+      const my=++seq;
+      try{
+        if(!ac)ac=new AMap.AutoComplete({city:'全国'});
+        ac.search(kw,(status,result)=>{
+          if(my!==seq)return;
+          const tips=((result&&result.tips)||[]).filter(t=>t.name&&t.location).slice(0,6);
+          if(!tips.length)return hide();
+          box.innerHTML=tips.map((t,i)=>'<div data-i="'+i+'">'+esc(t.name)+
+            '<small>'+esc([t.district,t.adcode].filter(Boolean).join(' · '))+'</small></div>').join('');
+          box.classList.add('show');
+          box.querySelectorAll('div').forEach((el,i)=>el.addEventListener('mousedown',e=>{
+            e.preventDefault();hide();
+            inp.value=tips[i].name;
+            inp.parentNode.querySelectorAll('.qtag').forEach(x=>x.classList.remove('on'));
+          }));
+        });
+      }catch(e){}
+    },260);
+  });
+  inp.addEventListener('blur',()=>setTimeout(hide,180));
+  document.addEventListener('click',e=>{if(!inp.parentNode.contains(e.target))hide();});
+}
+function init(){
+  /* 打开页面即为空白参数界面，不预填默认值、不自动生成 */
+  if(mobileEnv().wechat){const tip=document.getElementById('wxTip');if(tip)tip.hidden=false;}
+  const out=document.getElementById('result');if(out)out.innerHTML=EMPTY_RESULT_HTML;
+  const chip=document.getElementById('mapStatusChip');if(chip)chip.textContent='🗺️ 等待填写参数';
+  const popular=['成都','北京','上海','杭州','西安','厦门','重庆','长沙'];
+  document.getElementById('originQuick').innerHTML=['上海','北京','广州','深圳','成都','杭州'].map(c=>'<button type="button" class="qtag" data-c="'+c+'">'+c+'</button>').join('');
+  document.getElementById('destQuick').innerHTML=popular.map(c=>'<button type="button" class="qtag" data-c="'+c+'">'+c+'</button>').join('');
+  ['origin','dest'].forEach(id=>{
+    const inp=document.getElementById(id);
+    document.querySelectorAll('#'+id+'Quick .qtag').forEach(b=>b.addEventListener('click',()=>{
+      inp.value=b.dataset.c;
+      document.querySelectorAll('#'+id+'Quick .qtag').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      document.getElementById('suggest_'+id)?.classList.remove('show');
+    }));
+    inp.addEventListener('input',()=>{
+      inp.parentNode.querySelectorAll('.qtag').forEach(x=>x.classList.remove('on'));
+    });
+    setupSuggest(id);
+  });
+  document.getElementById('clearBtn').addEventListener('click',clearParams);
+  document.getElementById('swapBtn').addEventListener('click',()=>{
+    const a=document.getElementById('origin'),b=document.getElementById('dest');
+    const t=a.value;a.value=b.value;b.value=t;
+    document.querySelectorAll('.qtag').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.qtag').forEach(x=>{if(x.dataset.c===a.value||x.dataset.c===b.value)x.classList.add('on');});
+    document.getElementById('suggest_origin')?.classList.remove('show');
+    document.getElementById('suggest_dest')?.classList.remove('show');
+  });
+  document.getElementById('days').addEventListener('change',e=>{
+    const v=Math.min(10,Math.max(1,parseInt(e.target.value,10)||1));
+    e.target.value=v;document.getElementById('nights').value=v-1;
+  });
+  document.getElementById('nights').addEventListener('change',e=>{
+    const v=Math.min(9,Math.max(0,parseInt(e.target.value,10)||0));
+    e.target.value=v;document.getElementById('days').value=v+1;
+  });
+  document.querySelectorAll('#tierPick .tier-btn').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('#tierPick .tier-btn').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  }));
+  document.querySelectorAll('#bottomNav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+  document.getElementById('navMask').addEventListener('click',e=>{if(e.target.id==='navMask')closeNavSheet();});
+  document.getElementById('tripForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(window.innerWidth<=860&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    generate();
+  });
+}
+window.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
